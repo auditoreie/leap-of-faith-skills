@@ -25,6 +25,7 @@ leap-of-faith-skills/
 │   │   ├── julgar-pr/                review de PR com gate de evidência e publicação única
 │   │   ├── migracao-segura-prisma-mongo/  expand/contract de schema Prisma sobre MongoDB
 │   │   ├── rebase-seguro/            rebase com backup ref e confirmação
+│   │   ├── relatorio-seguranca/      relatório factual de ataque/incidente em 7 pontos
 │   │   ├── revezar-agentes/          paralelismo e revezamento de agentes quando a cota acaba
 │   │   ├── rodar-testes/             testes certos dentro dos limites da máquina
 │   │   └── validar-skill/            gate de contribuição: segredos, estrutura, escopo
@@ -67,6 +68,7 @@ precisam ser únicos.
 | **`auditoria-arquitetural`** | Código morto, duplicação e ciclos de import num escopo TypeScript, com scanner `rg` + `madge` que entende DI do Nest e templates Angular; rastreia uso antes de declarar algo morto. |
 | **`debug-causa-raiz`** | Bug até a causa raiz antes de qualquer fix: reproduz, instrumenta fronteiras, uma hipótese por vez, teste que falha primeiro; três tentativas falhas viram questão de arquitetura. |
 | **`rebase-seguro`** | Rebase com backup ref, confirmação explícita, conflitos lidos dos dois lados e publicação só com `--force-with-lease` autorizado. |
+| **`relatorio-seguranca`** | Relatório factual de ataque ou incidente de segurança em 7 pontos (quem, quando, quando conseguiu, o que conseguiu, alertas, bloqueio e próximos passos), somente leitura, com horários em Brasília (UTC-3), evidência de log e inventário ao vivo. |
 | **`despachar-dev`** | Escolhe o modelo do subagente de desenvolvimento por complexidade (C1–C3) e risco (R1–R2), mostra a ficha de despacho e mede o custo por classe (`scripts/custo.py`). `desmond` usa esta tabela. |
 | **`deploy-coolify`** | Serviço no Coolify da Auditore (OCI, ARM): imagem no GitHub Actions → GHCR → webhook, health check que testa o banco e rollback por SHA. |
 | **`frontend-design`** | Direção visual intencional ao construir ou refazer UI. Skill da Anthropic sem alteração (Apache 2.0, ver `NOTICE.md`). |
