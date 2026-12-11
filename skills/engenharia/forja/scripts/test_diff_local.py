@@ -49,8 +49,31 @@ class DiffLocal(unittest.TestCase):
 
     def test_env_nunca_lido(self):
         self.w(".env", "TOKEN='" + "a" * 20 + "'\n")
-        self.assertEqual(self.run_().returncode, 0)
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)  # não rastreado e não ignorado: reprova sem ler
+        self.assertIn(".env\tarquivo proibido", r.stdout)
+        self.assertNotIn("aaaa", r.stdout + r.stderr)
         self.assertNotIn("aaaa", self.run_("--diff").stdout)
+
+    def test_env_ignorado_nao_reprova(self):
+        self.w(".gitignore", ".env\n")
+        self.w(".env", "TOKEN='" + "a" * 20 + "'\n")
+        self.assertEqual(self.run_().returncode, 0)
+
+    def test_credentials_json_untracked_reprova(self):
+        self.w("credentials.json", '{"k": "segredo-de-teste-999"}\n')
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("credentials.json\tarquivo proibido", r.stdout)
+        self.assertNotIn("segredo-de-teste", r.stdout + r.stderr)
+
+    def test_diff_com_saida_ascii(self):
+        with open(os.path.join(self.d, "novo.txt"), "wb") as f:
+            f.write("caf\xe9 \u00e7\n".encode("latin-1", "replace"))
+        r = self.run_("--diff", env=dict(env_limpo(), PYTHONIOENCODING="ascii"))
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("+++ b/novo.txt", r.stdout)
 
     def test_diff_inclui_untracked(self):
         self.w("t.spec.ts", "it.only('x')\n")
@@ -128,6 +151,7 @@ class DiffLocal(unittest.TestCase):
         self.assertIn("raiz.txt:1\tAWS access key", r.stdout)
 
     def test_symlink_nao_segue_para_env(self):
+        self.w(".gitignore", ".env\n")
         self.w(".env", "X=valor-de-teste-link\n")
         os.symlink(".env", os.path.join(self.d, "config.txt"))
         sh(self.d, "git", "add", "config.txt"); sh(self.d, "git", "reset", "-q")

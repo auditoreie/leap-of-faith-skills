@@ -56,8 +56,7 @@ gh api "repos/{owner}/{repo}/pulls/$PR/reviews" --jq '[.[] | select(.user.login=
 ```
 
 Sem PR para a branch: `git diff origin/<base>...HEAD`, siga até o passo 6, sem onde publicar. **Modo diff local** (da `forja`, antes do commit): o diff é o de `python3 <pasta-da-forja>/scripts/diff_local.py --diff` (commitado, staged, unstaged, untracked), nunca `origin/<base>...HEAD`; sem `publicar`, e é sempre rodada 1 própria, sem olhar reviews anteriores do PR.
-Review anterior sua existe (fora do modo local): é rodada N, siga "Rodadas" em vez do fluxo cheio.
-Classifique cada arquivo em **core** ou **mecânico**; bloco de 3+ linhas removido num lugar e
+Review anterior sua existe (fora do modo local): é rodada N, siga "Rodadas" em vez do fluxo cheio. Classifique cada arquivo em **core** ou **mecânico**; bloco de 3+ linhas removido num lugar e
 adicionado idêntico em outro é código movido, não novo.
 
 **Classe de risco.** Leia `.github/PULL_REQUEST_TEMPLATE.md` se existir. Diff que toca dinheiro,
@@ -71,6 +70,7 @@ absoluta, de ouro ou inegociável é blocker quando o diff a viola, sem exigir e
 bun run gates origin/<base>   # se package.json tiver o script "gates", ele é a escada inteira
 # senão: os scripts de lint, typecheck e teste focado que package.json, Makefile ou CI declararem
 gh pr diff $PR | python3 <pasta-da-skill>/scripts/scan_bypasses.py
+# modo diff local (sem PR ou chamado pela forja): set -o pipefail; python3 <pasta-da-forja>/scripts/diff_local.py --diff | python3 <pasta-da-skill>/scripts/scan_bypasses.py
 ```
 
 Resultado do gate vai para "Checagens" no resumo, com números crus; o que ele aponta fica fora dos

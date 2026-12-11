@@ -92,6 +92,7 @@ def coletar(mb, raiz):
         blocos.append((f, git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", mb, "--", f, raiz=raiz)))
     for f in nomes(["ls-files", "--others", "--exclude-standard"], raiz):
         if SKIP.search(f):
+            proibidos.append(f)  # não rastreado também reprova, sem ler o conteúdo
             continue
         b = bloco_novo(raiz, f)
         if b:
@@ -130,6 +131,9 @@ def main(argv):
     ap.add_argument("--base")
     ap.add_argument("--diff", action="store_true")
     a = ap.parse_args(argv)
+    # o texto foi decodificado com substituição: a saída tem de aceitar qualquer caractere (PYTHONIOENCODING=ascii)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     try:
         raiz = git("rev-parse", "--show-toplevel").strip()
         mb = base_ref(a.base, raiz)
