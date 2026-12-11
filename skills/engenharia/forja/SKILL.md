@@ -102,7 +102,7 @@ premissa. Gate não rodado é "não rodado", nunca verde.
    | Família | Gates comuns | Bloqueia quando |
    |---|---|---|
    | Segurança | testes RS; `python3 <skill-dir>/scripts/diff_local.py` (segredos no diff local, exit 1 se achar); `python3 <skill-dir>/scripts/diff_local.py --diff \| python3 <julgar-pr>/scripts/scan_bypasses.py` (rode com `set -o pipefail`; o scan sai 0 sempre: leia a contagem); Claude Security se crítica | teste falha, segredo, bypass sem justificativa, achado confirmado |
-   | Qualidade | lint, typecheck, testes afetados, build; `/julgar-pr` sem `publicar` sobre o diff local (crítica → multi-agente, rotina → `/code-review`), informando os gates já verdes | comando vermelho, blocker |
+   | Qualidade | lint, typecheck, testes afetados, build; `/julgar-pr` em modo diff local, sem `publicar` (crítica → multi-agente, rotina → `/code-review`), informando os gates já verdes | comando vermelho, blocker |
    | Regra de negócio | matriz do passo 5; plano de schema se tocou schema | âncora sem teste ou teste vermelho |
 
    Classe crítica: caminho em `## Classe crítica`, dinheiro, auth, multi-tenant, schema, ou CI que
@@ -110,7 +110,9 @@ premissa. Gate não rodado é "não rodado", nunca verde.
    compilar a mesma árvore duas vezes; se divergir, a evidência é estática mais o build verde.
    Achado bloqueante → passo 4 com teste que o reproduz.
 
-7. **Handoff.** Só com todo gate `Bloqueia: sim` verde e nada pendente em `## Bloqueia deploy`. Monte o
+7. **Handoff para PR.** Só com todo gate `Bloqueia: sim` aplicável à fase e ao diff (mesmos filtros
+   `Fase` e `Quando` do passo 6) verde. Prontidão para deploy é separada: itens de `## Bloqueia deploy`
+   e gates `Fase: deploy` só valem quando a fase inclui `deploy`. Monte o
    "Como validei" com a evidência (sanitizada) dos passos 5 e 6 e diga quem autoriza
    (`## Autorização de deploy`). Commit só se pedido; push, PR, merge e deploy são do usuário.
 

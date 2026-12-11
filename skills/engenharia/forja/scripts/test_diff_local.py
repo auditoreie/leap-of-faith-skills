@@ -2,8 +2,12 @@ import os, shutil, subprocess, tempfile, unittest, sys
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "diff_local.py")
 
+def env_limpo():
+    # GIT_DIR e afins herdados fariam o setUp mexer em outro repositório
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
 def sh(cwd, *a):
-    subprocess.run(a, cwd=cwd, check=True, capture_output=True)
+    subprocess.run(a, cwd=cwd, check=True, capture_output=True, env=env_limpo())
 
 class DiffLocal(unittest.TestCase):
     def setUp(self):
@@ -21,9 +25,9 @@ class DiffLocal(unittest.TestCase):
         with open(os.path.join(self.d, name), "w") as f:
             f.write(txt)
 
-    def run_(self, *a):
-        return subprocess.run([sys.executable, SCRIPT, "--base", "main", *a], cwd=self.d,
-                              capture_output=True, text=True)
+    def run_(self, *a, cwd=None, env=None):
+        return subprocess.run([sys.executable, SCRIPT, "--base", "main", *a], cwd=cwd or self.d,
+                              capture_output=True, text=True, env=env or env_limpo())
 
     def test_limpo(self):
         self.w("a.txt", "nada\n")
@@ -81,6 +85,99 @@ class DiffLocal(unittest.TestCase):
         r = subprocess.run([sys.executable, SCRIPT, "--base"], cwd=self.d, capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn("Traceback", r.stderr)
+
+    def test_caminho_nao_ascii_proibido_e_untracked(self):
+        os.makedirs(os.path.join(self.d, "ação"))
+        self.w("ação/.env", "X=valor-de-teste-acento\n")
+        sh(self.d, "git", "add", "-f", "ação/.env")
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("ação/code.txt", "k = " + chave + "\n")
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ação/.env\tarquivo proibido", r.stdout)
+        self.assertIn("ação/code.txt:1\tAWS access key", r.stdout)
+        d = self.run_("--diff")
+        self.assertNotIn("valor-de-teste", d.stdout + d.stderr)
+
+    def test_rename_de_env_nao_vaza_origem(self):
+        self.w(".env", "X=valor-de-teste-rename\nY=1\n")
+        sh(self.d, "git", "add", "-f", ".env"); sh(self.d, "git", "commit", "-qm", "env")
+        sh(self.d, "git", "mv", ".env", "config.txt")
+        self.w("config.txt", "X=valor-de-teste-rename\nY=2\n")
+        sh(self.d, "git", "add", "config.txt")
+        r, d = self.run_(), self.run_("--diff")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(".env\tarquivo proibido", r.stdout)
+        self.assertEqual(d.returncode, 1)
+        self.assertNotIn("a/.env", d.stdout)
+
+    def test_rename_entre_permitidos_preservado(self):
+        self.w("a.txt", "um\ndois\n")
+        sh(self.d, "git", "add", "a.txt"); sh(self.d, "git", "commit", "-qm", "a")
+        sh(self.d, "git", "mv", "a.txt", "b.txt")
+        self.w("b.txt", "um\ndois\ntres\n")
+        self.assertEqual(self.run_().returncode, 0)
+        self.assertIn("+tres", self.run_("--diff").stdout)
+
+    def test_untracked_fora_do_subdiretorio(self):
+        os.makedirs(os.path.join(self.d, "sub"))
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("raiz.txt", "k = " + chave + "\n")
+        r = self.run_(cwd=os.path.join(self.d, "sub"))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("raiz.txt:1\tAWS access key", r.stdout)
+
+    def test_symlink_nao_segue_para_env(self):
+        self.w(".env", "X=valor-de-teste-link\n")
+        os.symlink(".env", os.path.join(self.d, "config.txt"))
+        sh(self.d, "git", "add", "config.txt"); sh(self.d, "git", "reset", "-q")
+        r = self.run_("--diff")
+        self.assertNotIn("valor-de-teste", r.stdout + r.stderr)
+        self.assertEqual(self.run_().returncode, 0)
+
+    def test_linha_adicionada_que_comeca_com_mais_mais(self):
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("base.txt", "ok\n++n; k = \"" + chave + "\";\n")
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("base.txt:2\tAWS access key", r.stdout)
+
+    def test_diff_external_quebrado_nao_vira_verde(self):
+        sh(self.d, "git", "config", "diff.external", "/programa/que/nao/existe")
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("base.txt", "ok\nk = " + chave + "\n")
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("base.txt:2\tAWS access key", r.stdout)
+
+    def test_falha_do_git_sai_com_2(self):
+        fora = tempfile.mkdtemp()
+        try:
+            r = self.run_(cwd=fora)
+            self.assertEqual(r.returncode, 2)
+            self.assertNotIn("Traceback", r.stderr)
+        finally:
+            shutil.rmtree(fora, ignore_errors=True)
+
+    def test_base_invalida_sai_com_2_em_stderr(self):
+        r = subprocess.run([sys.executable, SCRIPT, "--base", "ref-que-nao-existe"], cwd=self.d,
+                           capture_output=True, text=True, env=env_limpo())
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("base não resolvida", r.stderr)
+        self.assertEqual(r.stdout, "")
+
+    def test_git_dir_herdado_nao_desvia_o_repositorio(self):
+        outro = tempfile.mkdtemp()
+        try:
+            sh(outro, "git", "init", "-q", "-b", "main")
+            chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+            self.w("novo.txt", "k = " + chave + "\n")
+            env = dict(env_limpo(), GIT_DIR=os.path.join(outro, ".git"), GIT_WORK_TREE=outro)
+            r = self.run_(env=env)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("novo.txt:1\tAWS access key", r.stdout)
+        finally:
+            shutil.rmtree(outro, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()

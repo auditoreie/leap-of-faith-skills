@@ -90,7 +90,8 @@ pat = re.compile(r'lint|type-?check|tsc|test|e2e|build|gates|audit|format|prisma
 print(f"   {p}: " + ", ".join(k for k in (d.get('scripts') or {}) if pat.search(k)))
 PY
 done
-[[ -f Makefile ]] && grep -E '^(lint|test|typecheck|build|gates|check)[a-zA-Z0-9_-]*:' Makefile | sed 's#^#   Makefile: #'
+# só o nome do alvo: a receita inline (`alvo: ; cmd`) pode carregar URL, senha ou token
+[[ -f Makefile ]] && grep -oE '^(lint|test|typecheck|build|gates|check)[a-zA-Z0-9_-]*:' Makefile | sed -e 's#:$##' -e 's#^#   Makefile: #'
 
 echo ""
 echo "-- CI, PR template, schema, ecossistema"

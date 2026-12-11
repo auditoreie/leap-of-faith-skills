@@ -4,7 +4,7 @@ Uso: diff_local.py [--base REF]          procura segredos nas linhas novas; exit
      diff_local.py [--base REF] --diff   imprime o diff unificado, para o scan_bypasses.py do julgar-pr
 Arquivo proibido (.env*, chaves, credentials.json) no diff: reprova (exit 1) sem ler o conteúdo.
 Falha de base ou argumento: exit 2."""
-import argparse, re, subprocess, sys
+import argparse, os, re, subprocess, sys
 
 SKIP = re.compile(r"(^|/)(\.env(\.(?!example$)[^/]*)?|credentials\.json|service-account\.json|[^/]*\.(pem|key|p12|pfx))$")
 SECRETS = [
@@ -17,65 +17,120 @@ SECRETS = [
     ("atribuição suspeita", r"(?i)(secret|passw(or)?d|token|api[_-]?key)\w*\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
 ]
 
-def git(*a):
-    return subprocess.run(["git", *a], capture_output=True, text=True, errors="replace").stdout
+class Falha(Exception):
+    pass
 
-def base_ref(arg):
-    ref = arg or git("symbolic-ref", "--short", "refs/remotes/origin/HEAD").strip()
-    for c in [arg] if arg else filter(None, [ref, "origin/main", "origin/master", "main", "master"]):
-        mb = git("merge-base", c, "HEAD").strip()
+def env_limpo():
+    # GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE etc. herdados fariam o git olhar outro repositório
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+def git(*a, raiz=None, tolerar=False):
+    """Roda o git na raiz, sem driver externo de diff. Falha obrigatória -> Falha (exit 2)."""
+    r = subprocess.run(["git", "-c", "core.quotepath=false", "--literal-pathspecs", *a], cwd=raiz,
+                       capture_output=True, env=env_limpo())
+    if r.returncode != 0 and not tolerar:
+        msg = r.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise Falha(f"git {a[0]} falhou (exit {r.returncode}): {msg[0] if msg else 'sem mensagem'}")
+    return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else ""
+
+def base_ref(arg, raiz):
+    if arg:
+        candidatos = [arg]
+    else:
+        ref = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD", raiz=raiz, tolerar=True).strip()
+        candidatos = list(filter(None, [ref, "origin/main", "origin/master", "main", "master"]))
+    for c in candidatos:
+        mb = git("merge-base", c, "HEAD", raiz=raiz, tolerar=True).strip()  # base ausente é esperado
         if mb:
             return mb
-    sys.exit(f"base não resolvida{' (' + arg + ')' if arg else ''}: passe --base REF válida")
+    raise Falha(f"base não resolvida{' (' + arg + ')' if arg else ''}: passe --base REF válida")
 
-def diff(mb):
-    out = [l for l in git("diff", mb).splitlines(keepends=True)]
-    # git diff não exclui .env tracked do arquivo: remove o bloco inteiro de arquivo pulado
-    keep, skipping = [], False
-    for l in out:
-        if l.startswith("diff --git"):
-            skipping = bool(SKIP.search(l.split(" b/", 1)[-1].strip()))
-        if not skipping:
-            keep.append(l)
-    for f in git("ls-files", "--others", "--exclude-standard").splitlines():
+def nomes(args, raiz):
+    return [n for n in git(*args, "-z", raiz=raiz).split("\0") if n]
+
+def bloco_novo(raiz, f):
+    """Diff de arquivo não rastreado sem seguir symlink (como o git: o conteúdo é o alvo textual)."""
+    p = os.path.join(raiz, f)
+    try:
+        if os.path.islink(p):
+            linhas, modo = [os.readlink(p)], "120000"
+        elif os.path.isfile(p):
+            with open(p, encoding="utf-8") as fh:
+                linhas, modo = fh.read().splitlines(), "100644"
+        else:
+            return None
+    except (UnicodeDecodeError, OSError):
+        return None
+    return (f"diff --git a/{f} b/{f}\nnew file mode {modo}\n--- /dev/null\n+++ b/{f}\n"
+            f"@@ -0,0 +1,{len(linhas)} @@\n" + "".join(f"+{l}\n" for l in linhas))
+
+def coletar(mb, raiz):
+    """Retorna (proibidos, [(caminho, patch)]). Sem renames: o caminho de origem também é filtrado."""
+    tracked = nomes(["diff", "--name-only", "--no-renames", mb], raiz)
+    proibidos = [f for f in tracked if SKIP.search(f)]
+    blocos = []
+    for f in tracked:
+        if f in proibidos:
+            continue
+        blocos.append((f, git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", mb, "--", f, raiz=raiz)))
+    for f in nomes(["ls-files", "--others", "--exclude-standard"], raiz):
         if SKIP.search(f):
             continue
-        try:
-            lines = open(f, encoding="utf-8").read().splitlines()
-        except (UnicodeDecodeError, OSError):
+        b = bloco_novo(raiz, f)
+        if b:
+            blocos.append((f, b))
+    return proibidos, blocos
+
+def varrer(path, patch):
+    """Achados (linha, rótulo) nas linhas adicionadas; o estado do hunk separa cabeçalho de conteúdo."""
+    achados, velho, novo, n = [], 0, 0, 0
+    for l in patch.splitlines():
+        if velho <= 0 and novo <= 0:
+            m = re.match(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", l)
+            if m:
+                velho = int(m.group(1) or 1) if m.group(1) != "0" else 0
+                novo = int(m.group(3) or 1) if m.group(3) != "0" else 0
+                n = int(m.group(2)) - 1
             continue
-        keep.append(f"diff --git a/{f} b/{f}\n--- /dev/null\n+++ b/{f}\n@@ -0,0 +1,{len(lines)} @@\n")
-        keep += [f"+{l}\n" for l in lines]
-    return "".join(keep)
+        if l.startswith("\\"):
+            continue
+        if l.startswith("+"):
+            n += 1
+            novo -= 1
+            for nome, rx in SECRETS:
+                if re.search(rx, l[1:]):
+                    achados.append((n, nome))
+                    break
+        elif l.startswith("-"):
+            velho -= 1
+        else:
+            n += 1
+            velho -= 1
+            novo -= 1
+    return achados
 
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base")
     ap.add_argument("--diff", action="store_true")
     a = ap.parse_args(argv)
-    mb = base_ref(a.base)
-    proibidos = [f for f in git("diff", "--name-only", mb).splitlines() if SKIP.search(f)]
+    try:
+        raiz = git("rev-parse", "--show-toplevel").strip()
+        mb = base_ref(a.base, raiz)
+        proibidos, blocos = coletar(mb, raiz)
+    except Falha as e:
+        print(f"diff_local: {e}", file=sys.stderr)
+        return 2
     for f in proibidos:
         print(f"{f}\tarquivo proibido no diff (conteúdo não lido)", file=sys.stderr if a.diff else sys.stdout)
-    text = diff(mb)
     if a.diff:
-        sys.stdout.write(text)
+        sys.stdout.write("".join(p for _, p in blocos))
         return 1 if proibidos else 0
-    path, n, hits = None, 0, len(proibidos)
-    for l in text.splitlines():
-        if l.startswith("+++ b/"):
-            path = l[6:]
-        elif l.startswith("@@"):
-            n = int(re.search(r"\+(\d+)", l).group(1)) - 1
-        elif l.startswith("+") and not l.startswith("+++"):
-            n += 1
-            for nome, rx in SECRETS:
-                if re.search(rx, l[1:]):
-                    print(f"{path}:{n}\t{nome}")
-                    hits += 1
-                    break
-        elif not l.startswith(("-", "\\", "diff", "---", "index")):
-            n += 1
+    hits = len(proibidos)
+    for path, patch in blocos:
+        for n, nome in varrer(path, patch):
+            print(f"{path}:{n}\t{nome}")
+            hits += 1
     print(f"segredos: {hits} achado(s)", file=sys.stderr)
     return 1 if hits else 0
 

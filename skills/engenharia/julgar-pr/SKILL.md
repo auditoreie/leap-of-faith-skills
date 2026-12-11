@@ -55,8 +55,8 @@ gh api user --jq .login
 gh api "repos/{owner}/{repo}/pulls/$PR/reviews" --jq '[.[] | select(.user.login=="<login>") | {id, submitted_at, body}]'
 ```
 
-Sem PR para a branch: use `git diff origin/<base>...HEAD`, siga até o passo 6 e avise que não há
-onde publicar. Review anterior sua existe: é rodada N, siga "Rodadas" em vez do fluxo cheio.
+Sem PR para a branch: `git diff origin/<base>...HEAD`, siga até o passo 6, sem onde publicar. **Modo diff local** (da `forja`, antes do commit): o diff é o de `python3 <pasta-da-forja>/scripts/diff_local.py --diff` (commitado, staged, unstaged, untracked), nunca `origin/<base>...HEAD`; sem `publicar`.
+Review anterior sua existe: é rodada N, siga "Rodadas" em vez do fluxo cheio.
 Classifique cada arquivo em **core** ou **mecânico**; bloco de 3+ linhas removido num lugar e
 adicionado idêntico em outro é código movido, não novo.
 
