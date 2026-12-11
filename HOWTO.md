@@ -48,6 +48,24 @@ trabalho pro agente mais barato que dá conta e reserva o modelo de fronteira pr
 **Não** dispara sozinha, não compensa em tarefa trivial de um passo e não escala pra `Workflow` sem
 você pedir.
 
+#### `forja`
+
+Desenvolvimento atrelado às ADRs e às regras do repositório, com três famílias de gate: segurança,
+qualidade e regra de negócio.
+
+```bash
+/forja <feature ou task>   # ancorar → interrogar (grill-me) → spec → TDD → rastreio → gates → handoff
+/forja gates               # cria ou revisa o .claude/gates.md do repo
+/forja verificar           # só roda os gates sobre o diff atual
+```
+
+Antes de construir, a skill lê os fatos (ADRs, CLAUDE.md, `.claude/gates.md`) e pergunta só o que o
+código não responde, uma rodada por vez e com a recomendação na frente. O específico de cada
+repositório (comandos por família, regras `RN-NN` e `RS-NN` com fonte, caminhos de classe crítica, o
+que bloqueia deploy e quem autoriza) mora em `.claude/gates.md`, versionado no próprio repo; o modelo
+está em `skills/engenharia/forja/templates/gates.md`. Pronto só quando cada regra tocada aponta para
+um teste. Nunca faz push, merge nem deploy.
+
 #### `validar-skill`
 
 Gate de contribuição — rode **antes de todo PR** neste repositório.
