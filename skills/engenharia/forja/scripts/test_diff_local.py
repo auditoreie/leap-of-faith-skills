@@ -179,5 +179,44 @@ class DiffLocal(unittest.TestCase):
         finally:
             shutil.rmtree(outro, ignore_errors=True)
 
+    def test_untracked_latin1_nao_e_omitido(self):
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        with open(os.path.join(self.d, "novo.txt"), "wb") as f:
+            f.write(("x\xe9\nk = " + chave + "\n").encode("latin-1"))
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("novo.txt:2\tAWS access key", r.stdout)
+        self.assertIn("+k = ", self.run_("--diff").stdout)
+
+    def test_color_ui_always_nao_quebra_o_parser(self):
+        sh(self.d, "git", "config", "color.ui", "always")
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("base.txt", "ok\nk = " + chave + "\n")
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("base.txt:2\tAWS access key", r.stdout)
+        self.assertNotIn("\x1b[", self.run_("--diff").stdout)
+
+    def test_form_feed_dentro_da_linha_nao_quebra_hunk(self):
+        chave = "AKIA" + "ABCDEFGHIJKLMNOP"
+        self.w("base.txt", "ok\nx\fnoise\nk=" + chave + "\n")
+        r = self.run_()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("base.txt:3\tAWS access key", r.stdout)
+
+    def test_atribuicao_suspeita_linear(self):
+        import time
+        self.w("base.txt", "ok\n" + "secret" * 8000 + "\n")
+        t = time.time()
+        r = self.run_()
+        self.assertEqual(r.returncode, 0)
+        self.assertLess(time.time() - t, 5)
+
+    def test_atribuicao_com_hifen_e_sufixo(self):
+        self.w("base.txt", "ok\nclient-secret_x = 'abcdefgh1234'\n")
+        self.assertEqual(self.run_().returncode, 1)
+        self.w("base.txt", "ok\ncor = 'abcdefgh1234'\n")
+        self.assertEqual(self.run_().returncode, 0)
+
 if __name__ == "__main__":
     unittest.main()

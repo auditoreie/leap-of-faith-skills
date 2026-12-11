@@ -14,8 +14,19 @@ SECRETS = [
     ("token Slack", r"\bxox[baprs]-[A-Za-z0-9-]{10,}"),
     ("chave Google", r"\bAIza[0-9A-Za-z_-]{35}\b"),
     ("credencial em URL", r"://[^/\s:@]+:[^/\s:@]+@"),
-    ("atribuição suspeita", r"(?i)(secret|passw(or)?d|token|api[_-]?key)\w*\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
 ]
+# atribuição suspeita: acha a atribuição uma vez e só então classifica o nome (sem \w* repetido por ocorrência)
+ATRIB = re.compile(r"(?<![\w-])([\w-]+)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]")
+NOME_SUSPEITO = re.compile(r"(?i)secret|passw(or)?d|token|api[_-]?key")
+
+def achado(linha):
+    for nome, rx in SECRETS:
+        if re.search(rx, linha):
+            return nome
+    for m in ATRIB.finditer(linha):
+        if NOME_SUSPEITO.search(m.group(1)):
+            return "atribuição suspeita"
+    return None
 
 class Falha(Exception):
     pass
@@ -55,12 +66,18 @@ def bloco_novo(raiz, f):
         if os.path.islink(p):
             linhas, modo = [os.readlink(p)], "120000"
         elif os.path.isfile(p):
-            with open(p, encoding="utf-8") as fh:
-                linhas, modo = fh.read().splitlines(), "100644"
+            with open(p, "rb") as fh:
+                dados = fh.read()
+            if b"\0" in dados[:8000]:  # binário (critério do git): sem linhas de texto para varrer
+                return f"diff --git a/{f} b/{f}\nnew file mode 100644\nBinary files /dev/null and b/{f} differ\n"
+            # política: decodifica com substituição, para nunca descartar um arquivo; só LF separa linhas
+            linhas, modo = dados.decode("utf-8", "replace").split("\n"), "100644"
+            if linhas and linhas[-1] == "":
+                linhas.pop()
         else:
             return None
-    except (UnicodeDecodeError, OSError):
-        return None
+    except OSError as e:
+        raise Falha(f"não consegui ler {f}: {e.strerror}")
     return (f"diff --git a/{f} b/{f}\nnew file mode {modo}\n--- /dev/null\n+++ b/{f}\n"
             f"@@ -0,0 +1,{len(linhas)} @@\n" + "".join(f"+{l}\n" for l in linhas))
 
@@ -72,7 +89,7 @@ def coletar(mb, raiz):
     for f in tracked:
         if f in proibidos:
             continue
-        blocos.append((f, git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", mb, "--", f, raiz=raiz)))
+        blocos.append((f, git("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", mb, "--", f, raiz=raiz)))
     for f in nomes(["ls-files", "--others", "--exclude-standard"], raiz):
         if SKIP.search(f):
             continue
@@ -84,7 +101,7 @@ def coletar(mb, raiz):
 def varrer(path, patch):
     """Achados (linha, rótulo) nas linhas adicionadas; o estado do hunk separa cabeçalho de conteúdo."""
     achados, velho, novo, n = [], 0, 0, 0
-    for l in patch.splitlines():
+    for l in patch.split("\n"):  # só LF: \f e afins dentro da linha não a quebram
         if velho <= 0 and novo <= 0:
             m = re.match(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", l)
             if m:
@@ -97,10 +114,9 @@ def varrer(path, patch):
         if l.startswith("+"):
             n += 1
             novo -= 1
-            for nome, rx in SECRETS:
-                if re.search(rx, l[1:]):
-                    achados.append((n, nome))
-                    break
+            nome = achado(l[1:])
+            if nome:
+                achados.append((n, nome))
         elif l.startswith("-"):
             velho -= 1
         else:
