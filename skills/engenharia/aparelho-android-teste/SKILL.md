@@ -54,7 +54,7 @@ App instalado fora da loja entra em "configurações restritas": https://support
 
 1. Libere pelo adb antes: `adb -s "$ANDROID_SERIAL" shell appops set <pacote> ACCESS_RESTRICTED_SETTINGS allow` (confira com `appops get <pacote>`).
 2. Ajustes > Acessibilidade > Apps transferidos por download > o app > chave.
-3. [medido] O diálogo **"Perigo"** da Xiaomi: marcar a caixa, esperar a contagem (~10 s) e tocar OK.
+3. [medido] O diálogo **"Perigo"** da Xiaomi: marcar a caixa, esperar a contagem de cerca de 10 s até o OK liberar e tocar OK.
 
 O Toque dá conta do passo 3 para **outros** apps; para ligar o **próprio** Toque o toque é humano.
 
@@ -62,13 +62,38 @@ O Toque dá conta do passo 3 para **outros** apps; para ligar o **próprio** Toq
 
 ## 4. Controlar a tela com o Toque
 
-App auxiliar (serviço de Acessibilidade) que executa toques e lê a tela a partir de comandos do adb; o toque é feito por gesto (`dispatchGesture`: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService). O repositório fica no ecossistema do time, com o script `scripts/toque`.
+App auxiliar "Toque (teste)" (serviço de Acessibilidade): executa toques por gesto (`dispatchGesture`: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService) e lê a tela a partir de comandos do adb. Hoje é um repo local (`~/ws/auditore/toque-android`), ainda sem remote; o script é `scripts/toque`. Usa `$ANDROID_HOME/platform-tools/adb` e `-s "$ANDROID_SERIAL"` quando definido. Imprime só o JSON `{"ok":...,"cmd":...,"detail":...}`; sai 0 se `ok:true`, 1 se `ok:false`, 2 se não há aparelho ou serviço.
 
-Comandos conhecidos (da medição; **confira `toque --help` antes de depender dos argumentos**): `ping`, `tap`, `swipe`, `taptext`, `taprow`, `dump`, `shot`, `global`.
+| Comando | O que faz |
+|---|---|
+| `toque ping` | versão do app e estado do serviço |
+| `toque tap X Y` / `toque longpress X Y` | toque curto / longo |
+| `toque swipe X1 Y1 X2 Y2 [MS]` | deslize |
+| `toque taptext TEXTO [INDEX] [true\|false] [--click]` | toca no nó com o texto; 3º arg = `exact` (padrão `false`) |
+| `toque tapid PACOTE:id/NOME [INDEX] [--click]` | idem, por id de recurso |
+| `toque taprow TEXTO [right\|left] [INSET] [INDEX]` | toca na ponta da linha do texto (x = largura − INSET, padrão 147); para chaves que a árvore não expõe |
+| `toque type TEXTO` | substitui o texto do campo com foco |
+| `toque global back\|home\|recents\|notifications\|quicksettings\|lock\|screenshot` | ação global |
+| `toque scroll up\|down\|left\|right` | rola o primeiro nó rolável |
+| `toque dump [--full]` | resumo em texto da árvore; `--full` também devolve o resumo no `resultData` (vai para o logcat) |
+| `toque dumpfile [DESTINO]` | baixa o `dump.json` completo (padrão `./dump.json`) |
+| `toque shot ARQ.png` | captura de tela |
 
-- **Flutter:** a árvore de acessibilidade pode vir velha ou vazia. Toque por gesto (coordenada) e **confira por captura** (`toque shot`), não pelo `dump`.
-- [medido] Chaves dos Ajustes da Xiaomi não aparecem na árvore: use a coordenada da captura. Com a captura reduzida a 800 px de altura, o fator é 3 (coordenada real = coordenada da imagem × 3).
-- Sem resposta ao `ping` → passo 3.
+Padrão de `taptext`/`tapid` = gesto no centro dos bounds; `--click` usa `ACTION_CLICK` de acessibilidade. O `dump` pode conter o que está na tela: apague quando terminar.
+
+Fluxo típico (abrir, tocar, conferir):
+
+```bash
+export ANDROID_SERIAL=...            # aparelho de teste
+toque ping                           # serviço ativo?
+toque taptext 'Continuar'            # gesto no botão
+toque shot /tmp/tela.png             # conferir a tela nova
+toque taprow 'Nome da opção'         # ligar chave dos Ajustes sem árvore
+```
+
+- **Flutter** [medido]: `ACTION_CLICK` não dispara o botão (responde `ok:true` e a tela não muda), por isso o padrão é o gesto; use `--click` só em UI nativa. O `dump` às vezes devolve a árvore da tela anterior. **Toque por gesto e confira por `toque shot`.**
+- [medido] Chaves dos Ajustes da Xiaomi não aparecem na árvore: use `taprow` ou a coordenada da captura. Com a captura reduzida a 800 px de altura, o fator é 3 (coordenada real = imagem × 3).
+- Sem resposta ao `ping` (exit 2) → Acessibilidade do Toque inativa → passo 3.
 
 ## 5. Abrir uma tela dos Ajustes limpa
 
