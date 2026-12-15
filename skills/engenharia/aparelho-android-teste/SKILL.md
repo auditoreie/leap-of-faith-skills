@@ -37,13 +37,16 @@ Consequência: instalar e injetar toque **não** vão pelos caminhos padrão; us
 
 ## 2. Instalar um APK (MediaStore + instalador)
 
+**Pré-requisito:** a instalação pode apagar a lista de Acessibilidade (passo 3). Antes de instalar, registre `adb -s "$ANDROID_SERIAL" shell settings get secure enabled_accessibility_services` e, depois, siga a rotina da seção 3.
+
 ```bash
-adb -s "$ANDROID_SERIAL" push app.apk /sdcard/Download/
+adb -s "$ANDROID_SERIAL" push app.apk /sdcard/Download/ || exit 1   # push falhou: pare, não consulte o MediaStore
 adb -s "$ANDROID_SERIAL" shell content call --method scan_volume --uri content://media --arg external_primary
 adb -s "$ANDROID_SERIAL" shell content query --uri content://media/external/file --projection _id --where "\"_display_name='app.apk' AND relative_path='Download/'\""
 adb -s "$ANDROID_SERIAL" shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d content://media/external/file/<id> --grant-read-uri-permission
 ```
 
+- Se o `push` falhar, **pare**: uma cópia antiga de `app.apk` em `Download/` ainda daria uma linha no `query` e abriria o build velho. Confira a versão no instalador antes de tocar em Instalar.
 - O `scan_volume` registra o arquivo no MediaStore (https://developer.android.com/reference/android/provider/MediaStore); o `<id>` vem do `query`. As aspas duplas escapadas são necessárias: o shell do aparelho remove as simples (sem elas o SQLite lê `app.apk` como coluna). Use o id só se vier **exatamente uma** linha; vazia, repita o scan e confira o nome; mais de uma, apague a cópia velha. Não chute o id.
 - O toque em **Instalar/Atualizar é humano**: [medido] o instalador do sistema ignora o Toque. Peça ao usuário e espere confirmação.
 - O Play Protect pode abrir um alerta. Para não enviar o app ao Google, o usuário escolhe **Mais detalhes > Instalar sem verificar**. Sobre o Play Protect: https://support.google.com/googleplay/answer/2812853
@@ -124,7 +127,8 @@ Se o `deviceId` humano for outro em outra versão, descubra pelo toque de teste 
 
 ```bash
 scrcpy -s "$ANDROID_SERIAL" --no-window --no-playback --no-control --no-audio --record x.mp4 &
-# ao terminar: kill -TERM $!
+REC_PID=$!    # guarde já; outro job em segundo plano mudaria o $!
+# ao terminar: kill -TERM "$REC_PID"
 ```
 
 [medido] Encerre com **SIGTERM**: SIGINT em segundo plano deixa o MP4 sem índice (não abre). Sobre o scrcpy: https://github.com/Genymobile/scrcpy
