@@ -1,0 +1,19 @@
+{
+  "_ajuda": "Modelo. Copie para ~/.config/chrono/empresas.json (ou aponte CHRONO_EMPRESAS / --empresas) e troque pelos dados reais, que nunca entram no repositório. prefixos: prefixo do ID de task; pastas: regex sobre o nome da pasta do histórico (cwd com tudo que não é alfanumérico virando '-'); bots: nome do bot de chat; palavras: só desempata chat sem task.",
+  "empresas": {
+    "acme": {
+      "nome": "Acme",
+      "prefixos": ["ACME"],
+      "pastas": ["workspaces-(app-web|api)(-|$)", "-ws-acme(-|$)", "-orca-bots-acme$"],
+      "bots": ["acme"],
+      "palavras": ["acme"]
+    },
+    "beta": {
+      "nome": "Beta",
+      "prefixos": ["BETA"],
+      "pastas": ["workspaces-beta(-|$)", "-ws-beta(-|$)", "-orca-bots-beta$"],
+      "bots": ["beta"],
+      "palavras": []
+    }
+  }
+}
