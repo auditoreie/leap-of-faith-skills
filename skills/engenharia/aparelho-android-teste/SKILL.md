@@ -40,11 +40,11 @@ Consequência: instalar e injetar toque **não** vão pelos caminhos padrão; us
 ```bash
 adb -s "$ANDROID_SERIAL" push app.apk /sdcard/Download/
 adb -s "$ANDROID_SERIAL" shell content call --method scan_volume --uri content://media --arg external_primary
-adb -s "$ANDROID_SERIAL" shell content query --uri content://media/external/file --projection _id --where "_display_name='app.apk'"
+adb -s "$ANDROID_SERIAL" shell content query --uri content://media/external/file --projection _id --where "\"_display_name='app.apk' AND relative_path='Download/'\""
 adb -s "$ANDROID_SERIAL" shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d content://media/external/file/<id> --grant-read-uri-permission
 ```
 
-- O `scan_volume` registra o arquivo no MediaStore (https://developer.android.com/reference/android/provider/MediaStore); o `<id>` vem do `query`. Se o `query` vier vazio, repita o scan e confira o nome; não chute o id.
+- O `scan_volume` registra o arquivo no MediaStore (https://developer.android.com/reference/android/provider/MediaStore); o `<id>` vem do `query`. As aspas duplas escapadas são necessárias: o shell do aparelho remove as simples (sem elas o SQLite lê `app.apk` como coluna). Use o id só se vier **exatamente uma** linha; vazia, repita o scan e confira o nome; mais de uma, apague a cópia velha. Não chute o id.
 - O toque em **Instalar/Atualizar é humano**: [medido] o instalador do sistema ignora o Toque. Peça ao usuário e espere confirmação.
 - O Play Protect pode abrir um alerta. Para não enviar o app ao Google, o usuário escolhe **Mais detalhes > Instalar sem verificar**. Sobre o Play Protect: https://support.google.com/googleplay/answer/2812853
 
@@ -58,17 +58,17 @@ App instalado fora da loja entra em "configurações restritas": https://support
 
 O Toque dá conta do passo 3 para **outros** apps; para ligar o **próprio** Toque o toque é humano.
 
-**Instalar ou atualizar um app fora da loja apaga a lista inteira de serviços de Acessibilidade** [medido em HyperOS/Android 14, 15/12 04:37:37]: atualizar só o app testado deixou `enabled_accessibility_services` = `null` e desligou também o Toque, que não foi atualizado. O appops do app atualizado volta para `deny`. Rotina depois de **cada** instalação:
+**Instalar ou atualizar um app fora da loja apaga a lista inteira de serviços de Acessibilidade** [medido em HyperOS/Android 14, 15/12 04:37:37]: atualizar só o app testado deixou `enabled_accessibility_services` = `null` e desligou também o Toque, que não foi atualizado. O appops do app atualizado volta para `deny`. Rotina em **cada** instalação:
 
-1. `adb -s "$ANDROID_SERIAL" shell settings get secure enabled_accessibility_services` (leitura; `null` = tudo desligado) e `appops get <pacote>`.
-2. O **humano religa o Toque** (passos 2 e 3, com o appops do Toque em `allow`).
-3. Com `toque ping` respondendo, o **Toque religa os outros apps** (passos 1 a 3 do app testado) e você confere de novo o `settings get`.
+1. **Antes** de instalar, registre a lista: `adb -s "$ANDROID_SERIAL" shell settings get secure enabled_accessibility_services` (leitura). Depois da instalação, `null` = tudo desligado; restaure a partir do registro.
+2. Libere o appops do **Toque** (`appops set br.com.auditore.toque ACCESS_RESTRICTED_SETTINGS allow`, passo 1 acima) e peça ao **humano** que religue o Toque (passos 2 e 3).
+3. Com `toque ping` respondendo, o **Toque religa os outros apps** (passos 1 a 3 do app testado) e você confere de novo o `settings get` contra o registro.
 
 Nunca comece o teste antes de o `ping` responder e a lista conter os serviços esperados.
 
 ## 4. Controlar a tela com o Toque
 
-App auxiliar "Toque (teste)" (serviço de Acessibilidade): executa toques por gesto (`dispatchGesture`: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService) e lê a tela a partir de comandos do adb. Hoje é um repo local (`~/ws/auditore/toque-android`), ainda sem remote; o script é `scripts/toque`. Usa `$ANDROID_HOME/platform-tools/adb` e `-s "$ANDROID_SERIAL"` quando definido. Imprime só o JSON `{"ok":...,"cmd":...,"detail":...}`; sai 0 se `ok:true`, 1 se `ok:false`, 2 se não há aparelho ou serviço.
+App auxiliar "Toque (teste)" (serviço de Acessibilidade): executa toques por gesto (`dispatchGesture`: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService) e lê a tela a partir de comandos do adb. Hoje é um repo local (`~/ws/auditore/toque-android`), ainda sem remote; o script é `scripts/toque`: nos exemplos, `toque` = `alias toque=~/ws/auditore/toque-android/scripts/toque` (ou o caminho completo). Usa `$ANDROID_HOME/platform-tools/adb` e `-s "$ANDROID_SERIAL"` quando definido. Imprime só o JSON `{"ok":...,"cmd":...,"detail":...}`; sai 0 se `ok:true`, 1 se `ok:false`, 2 se não há aparelho ou serviço.
 
 | Comando | O que faz |
 |---|---|
@@ -99,7 +99,8 @@ toque taprow 'Nome da opção'         # ligar chave dos Ajustes sem árvore
 
 - **Flutter** [medido]: `ACTION_CLICK` não dispara o botão (responde `ok:true` e a tela não muda), por isso o padrão é o gesto; use `--click` só em UI nativa. O `dump` às vezes devolve a árvore da tela anterior. **Toque por gesto e confira por `toque shot`.**
 - [medido] Chaves dos Ajustes da Xiaomi não aparecem na árvore: use `taprow` ou a coordenada da captura. Com a captura reduzida a 800 px de altura, o fator é 3 (coordenada real = imagem × 3).
-- Sem resposta ao `ping` (exit 2) → Acessibilidade do Toque inativa → passo 3.
+- `exit 2`: rode antes `adb devices`. Sem `$ANDROID_SERIAL` em `device` = cabo/autorização (Fallback); aparelho ok e sem resposta = Acessibilidade do Toque inativa → passo 3.
+- [medido] O Toque às vezes responde `concluido` sem o toque chegar ao aparelho. `toque global home` destrava; **confira a tela (`toque shot`) depois de cada toque**.
 
 ## 5. Abrir uma tela dos Ajustes limpa
 
@@ -114,10 +115,19 @@ adb -s "$ANDROID_SERIAL" shell am start -a <ação> -f 0x10008000
 O usuário pode mexer no aparelho durante o teste. [medido] No logcat, tag `MIUIInput`: toques com `deviceId=4` são humanos; os do Toque saem com `deviceId=-1`.
 
 ```bash
-adb -s "$ANDROID_SERIAL" logcat -d | grep MIUIInput | grep -E 'deviceId=(4|-1)' | tail -20
+adb -s "$ANDROID_SERIAL" logcat -d | grep MIUIInput | grep -E 'deviceId=(4|-1)([^0-9]|$)' | tail -20
 ```
 
 Se o `deviceId` humano for outro em outra versão, descubra pelo toque de teste do usuário e registre.
+
+## 7. Gravar a tela
+
+```bash
+scrcpy -s "$ANDROID_SERIAL" --no-window --no-playback --no-control --no-audio --record x.mp4 &
+# ao terminar: kill -TERM $!
+```
+
+[medido] Encerre com **SIGTERM**: SIGINT em segundo plano deixa o MP4 sem índice (não abre). Sobre o scrcpy: https://github.com/Genymobile/scrcpy
 
 ## Stopou (específico do app)
 
