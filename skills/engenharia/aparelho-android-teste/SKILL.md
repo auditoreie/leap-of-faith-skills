@@ -1,0 +1,104 @@
+---
+name: aparelho-android-teste
+description: Prepara e opera um Android físico Xiaomi/HyperOS sem chip como aparelho de teste dos bots — instala APK pelo MediaStore e pelo instalador (toque final humano), liga a Acessibilidade de app fora da loja, controla a tela pelo app auxiliar Toque (toque por gesto, conferência por captura), abre telas dos Ajustes limpas e separa no logcat os toques humanos dos do Toque. Use quando o usuário disser "testar no aparelho físico", "usar o Poco/Xiaomi de teste", "instalar APK no celular", "adb install falhou USER_RESTRICTED", "adb shell input não funciona", "ligar acessibilidade do app", "/aparelho-android-teste". NÃO use para emulador (aceita adb install e input direto), para iOS, nem para aparelho com chip e "Instalar via USB" liberado (adb padrão basta).
+---
+
+# aparelho-android-teste
+
+Procedimento para testar app Android num aparelho físico Xiaomi (HyperOS) **sem chip**, onde o adb é parcialmente bloqueado. Fronteira: só vale para aparelho físico Xiaomi/HyperOS; emulador e iOS ficam fora.
+
+**Argumento:** `$ARGUMENTS` — o que fazer (`instalar <apk>`, `acessibilidade <pacote>`, `tela <ação>`, `diagnosticar`). Vazio → pergunte a etapa e o pacote do app.
+
+Convenção: tudo que vem marcado **[medido]** foi observado em HyperOS/Android 14 (Poco X5 Pro, dez/2026), não está em doc oficial e pode variar por versão. O aparelho é sempre o de `$ANDROID_SERIAL` (confira com `adb devices`; nunca escreva o serial em task, PR ou doc).
+
+## Token discipline
+
+- Leia só a seção da etapa pedida. `adb logcat` sempre filtrado (`-d | grep`), nunca o buffer inteiro.
+- Captura de tela só quando precisar conferir; reduza a imagem (ver "Toque") antes de ler.
+
+## Safe-mode
+
+- Nunca instale, atualize ou desinstale app sem pedido explícito, e só no aparelho de `$ANDROID_SERIAL`.
+- Nunca tente contornar a recusa do chip (root, flags ocultas, alterar `settings` protegidos). A recusa é política do fabricante: o passo humano é o caminho.
+- Não ligue proteções do app testado que travem a desinstalação (ver bloco do app).
+- Toque do Toque só em telas de teste; nada de compra, login real ou dado de cliente no aparelho.
+
+## Fallback
+
+- `adb devices` sem `$ANDROID_SERIAL` (vazio, `unauthorized`, `offline`): pare e peça cabo/autorização da depuração USB; não chute outro aparelho.
+- Toque instalado mas sem resposta ao `ping`: Acessibilidade desligada (ver passo 3); informe e peça o passo humano.
+- Etapa humana não confirmada: marque "não verificado" no output, nunca "ok".
+
+## 1. O que o aparelho sem chip recusa
+
+[medido] Sem chip, o HyperOS recusa pelo adb: `adb install` (`INSTALL_FAILED_USER_RESTRICTED`), `adb shell input` (falta `INJECT_EVENTS`), `pm grant` e `settings put secure`. As opções "Instalar via USB" e "Depuração USB (configurações de segurança)" só ficam disponíveis com chip. Referência geral do adb: https://developer.android.com/tools/adb
+
+Consequência: instalar e injetar toque **não** vão pelos caminhos padrão; use os passos 2 a 4.
+
+## 2. Instalar um APK (MediaStore + instalador)
+
+```bash
+adb -s "$ANDROID_SERIAL" push app.apk /sdcard/Download/
+adb -s "$ANDROID_SERIAL" shell content call --method scan_volume --uri content://media --arg external_primary
+adb -s "$ANDROID_SERIAL" shell content query --uri content://media/external/file --projection _id --where "_display_name='app.apk'"
+adb -s "$ANDROID_SERIAL" shell am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d content://media/external/file/<id> --grant-read-uri-permission
+```
+
+- O `scan_volume` registra o arquivo no MediaStore (https://developer.android.com/reference/android/provider/MediaStore); o `<id>` vem do `query`. Se o `query` vier vazio, repita o scan e confira o nome; não chute o id.
+- O toque em **Instalar/Atualizar é humano**: [medido] o instalador do sistema ignora o Toque. Peça ao usuário e espere confirmação.
+- O Play Protect pode abrir um alerta. Para não enviar o app ao Google, o usuário escolhe **Mais detalhes > Instalar sem verificar**. Sobre o Play Protect: https://support.google.com/googleplay/answer/2812853
+
+## 3. Ligar a Acessibilidade de app fora da loja
+
+App instalado fora da loja entra em "configurações restritas": https://support.google.com/android/answer/12623953
+
+1. Libere pelo adb antes: `adb -s "$ANDROID_SERIAL" shell appops set <pacote> ACCESS_RESTRICTED_SETTINGS allow` (confira com `appops get <pacote>`).
+2. Ajustes > Acessibilidade > Apps transferidos por download > o app > chave.
+3. [medido] O diálogo **"Perigo"** da Xiaomi: marcar a caixa, esperar a contagem (~10 s) e tocar OK.
+
+O Toque dá conta do passo 3 para **outros** apps; para ligar o **próprio** Toque o toque é humano.
+
+**Cada atualização do app desliga a Acessibilidade dele e volta o appops para `deny`** [medido]: depois de todo update, refaça os passos 1 a 3 e confira antes de testar.
+
+## 4. Controlar a tela com o Toque
+
+App auxiliar (serviço de Acessibilidade) que executa toques e lê a tela a partir de comandos do adb; o toque é feito por gesto (`dispatchGesture`: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService). O repositório fica no ecossistema do time, com o script `scripts/toque`.
+
+Comandos conhecidos (da medição; **confira `toque --help` antes de depender dos argumentos**): `ping`, `tap`, `swipe`, `taptext`, `taprow`, `dump`, `shot`, `global`.
+
+- **Flutter:** a árvore de acessibilidade pode vir velha ou vazia. Toque por gesto (coordenada) e **confira por captura** (`toque shot`), não pelo `dump`.
+- [medido] Chaves dos Ajustes da Xiaomi não aparecem na árvore: use a coordenada da captura. Com a captura reduzida a 800 px de altura, o fator é 3 (coordenada real = coordenada da imagem × 3).
+- Sem resposta ao `ping` → passo 3.
+
+## 5. Abrir uma tela dos Ajustes limpa
+
+```bash
+adb -s "$ANDROID_SERIAL" shell am start -a <ação> -f 0x10008000
+```
+
+`0x10008000` = `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK` (https://developer.android.com/reference/android/content/Intent). [medido] Sem ela, o Ajustes volta uma página velha da tarefa anterior.
+
+## 6. Humano ou Toque? (logcat)
+
+O usuário pode mexer no aparelho durante o teste. [medido] No logcat, tag `MIUIInput`: toques com `deviceId=4` são humanos; os do Toque saem com `deviceId=-1`.
+
+```bash
+adb -s "$ANDROID_SERIAL" logcat -d | grep MIUIInput | grep -E 'deviceId=(4|-1)' | tail -20
+```
+
+Se o `deviceId` humano for outro em outra versão, descubra pelo toque de teste do usuário e registre.
+
+## Stopou (específico do app)
+
+- Lockdown da VPN: `adb shell settings get secure always_on_vpn_lockdown` (leitura funciona); regras: `adb shell ip rule | grep -c prohibit`; internet: `adb shell ping -c1 -w3 8.8.8.8` — [medido] com lockdown o ping do shell **falha**, é esperado, não é queda.
+- Teste sempre com **tempo de espera 0** (definido pelo owner do produto).
+- **Não ligar "Desinstalação do app"**: a proteção só libera a desinstalação no fim do plano e prende o aparelho de teste.
+
+## Output
+
+```
+Aparelho: $ANDROID_SERIAL (conectado: sim/não)
+Etapa: <instalar|acessibilidade|tela|diagnóstico>
+Feito: <1 linha>   Passo humano pendente: <nenhum|qual>
+Não verificado: <o que ficou sem conferir>
+```
