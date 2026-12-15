@@ -58,7 +58,13 @@ App instalado fora da loja entra em "configurações restritas": https://support
 
 O Toque dá conta do passo 3 para **outros** apps; para ligar o **próprio** Toque o toque é humano.
 
-**Cada atualização do app desliga a Acessibilidade dele e volta o appops para `deny`** [medido]: depois de todo update, refaça os passos 1 a 3 e confira antes de testar.
+**Instalar ou atualizar um app fora da loja apaga a lista inteira de serviços de Acessibilidade** [medido em HyperOS/Android 14, 15/12 04:37:37]: atualizar só o app testado deixou `enabled_accessibility_services` = `null` e desligou também o Toque, que não foi atualizado. O appops do app atualizado volta para `deny`. Rotina depois de **cada** instalação:
+
+1. `adb -s "$ANDROID_SERIAL" shell settings get secure enabled_accessibility_services` (leitura; `null` = tudo desligado) e `appops get <pacote>`.
+2. O **humano religa o Toque** (passos 2 e 3, com o appops do Toque em `allow`).
+3. Com `toque ping` respondendo, o **Toque religa os outros apps** (passos 1 a 3 do app testado) e você confere de novo o `settings get`.
+
+Nunca comece o teste antes de o `ping` responder e a lista conter os serviços esperados.
 
 ## 4. Controlar a tela com o Toque
 
