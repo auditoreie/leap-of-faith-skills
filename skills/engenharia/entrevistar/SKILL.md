@@ -6,7 +6,7 @@ description: >-
   pode ser decidido), numera as perguntas com a recomendação na frente para que "sim" aceite a
   recomendação, resolve sozinha com a codebase o que é fato e deixa com o usuário só o que é
   decisão, e para quando a fronteira esvazia e o usuário confirma o entendimento. É a primitiva de
-  perguntas do repositório: /spec, criar-task, desmond e qualquer skill que precise fechar decisões
+  perguntas do repositório: /spec, criar-task, desmond, forja e qualquer skill que precise fechar decisões
   chamam esta. Use quando o usuário disser "me entrevista", "stress-test esse plano", "fecha as
   decisões antes de codar", "/entrevistar <tema>", "grill me", "interview me", ou quando uma
   tarefa tiver mais de uma decisão em aberto. NÃO use para executar o plano (isso vem depois da
