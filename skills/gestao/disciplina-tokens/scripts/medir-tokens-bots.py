@@ -18,10 +18,20 @@ e TETO_RELEITURA (padrão 500000000, tokens relidos na janela).
 
 O nome da pasta codifica o caminho do projeto. --prefixo é o trecho comum a
 essas pastas, texto literal, sem barra e sem curinga.
+
+A janela vale para o timestamp de cada evento. O mtime do arquivo só pula
+arquivo que não foi escrito na janela. Sem timestamp, o evento não entra.
+
+Cada prefixo grava em TOKENS_ESTADO/por-prefixo/<slug>/. A linha pasta= do
+relatório é esse diretório. Alerta (exit 0) cria alerta-<carimbo>.txt novo e
+não apaga os anteriores. Medição sem alerta não cria nem apaga alerta-*.txt.
+O log acumulado, tokens-bots.log, não é o relatório que o bot lê.
 """
 import argparse
 import collections
+import datetime
 import glob
+import hashlib
 import json
 import os
 import sys
@@ -69,30 +79,56 @@ def args():
     return ns
 
 
+def na_janela(obj, corte):
+    ts = obj.get("timestamp") if isinstance(obj, dict) else None
+    if not isinstance(ts, str):
+        return False
+    try:
+        quando = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return False
+    return quando >= corte
+
+
+def slug_prefixo(prefixo):
+    limpo = "".join(c if c.isalnum() or c in "._-" else "-" for c in prefixo)
+    limpo = limpo.strip("-")[:40] or "prefixo"
+    digest = hashlib.sha256(prefixo.encode("utf-8")).hexdigest()[:8]
+    return "%s-%s" % (limpo, digest)
+
+
 def medir_pasta(pasta, corte):
     sessoes, chamadas, ctxs = 0, 0, []
     tot = collections.Counter()
     modelos = collections.Counter()
     for arq in glob.glob(os.path.join(pasta, "*.jsonl")):
+        # Arquivo quieto desde antes da janela não tem evento novo: escrever
+        # um evento atualiza o mtime. O filtro de verdade é o timestamp.
         if os.path.getmtime(arq) < corte:
             continue
-        sessoes += 1
+        neste = 0
         with open(arq, errors="ignore") as fh:
             for linha in fh:
                 if '"usage"' not in linha:
                     continue
                 try:
-                    msg = json.loads(linha).get("message", {})
+                    obj = json.loads(linha)
                 except ValueError:
                     continue
+                if not na_janela(obj, corte):
+                    continue
+                msg = obj.get("message", {})
                 uso = msg.get("usage") if isinstance(msg, dict) else None
                 if not uso:
                     continue
-                chamadas += 1
+                neste += 1
                 for k in CAMPOS:
                     tot[k] += uso.get(k, 0) or 0
                 ctxs.append(sum((uso.get(k, 0) or 0) for k in ENTRADA))
                 modelos[msg.get("model") or "?"] += uso.get("cache_read_input_tokens", 0) or 0
+        if neste:
+            sessoes += 1
+            chamadas += neste
     return sessoes, chamadas, ctxs, tot, modelos
 
 
@@ -132,15 +168,23 @@ def main():
         if motivos:
             alertas.append("%s (%s)" % (bot, "; ".join(motivos)))
 
+    estado = os.path.expanduser(op.estado)
+    pasta_prefixo = os.path.join(estado, "por-prefixo", slug_prefixo(op.prefixo))
+    carimbo = "%s-%d" % (time.strftime("%Y%m%d-%H%M%S"), os.getpid())
+    alerta = ""
+    if alertas:
+        alerta = os.path.join(pasta_prefixo, "alerta-%s.txt" % carimbo)
     texto = "Medição de %s, últimos %d dias.\n" % (time.strftime("%Y-%m-%d %H:%M"), op.dias)
+    texto += "pasta=%s\n" % pasta_prefixo
+    texto += "alerta=%s\n" % (alerta or "nenhum")
     texto += "Acima do teto: " + (", ".join(alertas) if alertas else "nenhum") + "\n\n"
     texto += ("\n".join(linhas) if linhas else "Nenhum chat na janela.") + "\n"
 
-    estado = os.path.expanduser(op.estado)
     try:
-        os.makedirs(estado, exist_ok=True)
-        with open(os.path.join(estado, "tokens-bots-ultimo.txt"), "w") as fh:
-            fh.write(texto)
+        os.makedirs(pasta_prefixo, exist_ok=True)
+        if alerta:
+            with open(alerta, "w") as fh:
+                fh.write(texto)
         with open(os.path.join(estado, "tokens-bots.log"), "a") as fh:
             nomes = ",".join(a.split(" ", 1)[0] for a in alertas) or "-"
             fh.write("%s acima=%s\n" % (time.strftime("%Y-%m-%d %H:%M"), nomes))

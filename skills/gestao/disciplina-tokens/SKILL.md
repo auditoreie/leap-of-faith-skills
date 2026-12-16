@@ -47,43 +47,43 @@ Medido em 16/12/2026, 7 dias, nos históricos locais dos bots:
 ## Safe-mode
 
 - Sem pedido (`cortar`, `medir`, ou aplicar a disciplina neste chat), não grave página, não crie automação e não encerre assunto.
-- `memory_write_page` substitui a página. Path novo: `notes/estado-<assunto>-<AAAA-MM-DD>.md`.
+- `memory_write_page` substitui a página. Cada corte usa um path novo, `notes/estado-<assunto>-<AAAA-MM-DDTHHMMSS>.md` (horário de Brasília), com `create_only: true`. O path anterior fica e é a versão daquele corte.
 - Não apague histórico, não troque modelo de bot, não faça push nem merge.
 
 ## Fallback
 
-- ai-memory fora: grave `estado-<assunto>-<data>.md` no diretório de trabalho e marque "página não gravada".
+- ai-memory fora: grave `estado-<assunto>-<AAAA-MM-DDTHHMMSS>.md` no diretório de trabalho e marque "página não gravada". Não substitua arquivo já existente.
 - Pasta ou prefixo ausente: o script sai 2 e a automação não acorda. Mostre o erro. Não invente caminho.
 
 ## Passos
 
-1. **Tamanho.** Some os três campos de entrada da última resposta. Abaixo de 150 mil, sem `cortar`: aplique as regras 2 a 5 ao pedido e pare.
-2. **Cortar.** Aos 150 mil, ou com `cortar`: quatro seções e `memory_write_page`. Corpo começa com `# Estado: <assunto>`. Cliente estático passa `workspace` e `project` juntos (nomes no `.ai-memory.toml`, senão o remote normalizado). Não passe `title`.
-3. **Chat novo.** Informe o caminho da página e pare o assunto. Não recole o histórico.
-4. **Aviso ou agendamento.** Conversa nova (`--runs-in new`). Sem mensagem a outro bot se ninguém precisa agir.
-5. **Medir.** Seção Medição. Não varra histórico no modelo.
+1. **Medir.** Se o argumento é `medir`, vá à seção Medição e pare. Não corte o chat e não aplique as regras 2 a 5.
+2. **Tamanho.** Some os três campos de entrada da última resposta. Abaixo de 150 mil, sem `cortar`: aplique as regras 2 a 5 ao pedido e pare.
+3. **Cortar.** Aos 150 mil, ou com `cortar`: quatro seções e `memory_write_page` com `create_only: true`. Path `notes/estado-<assunto>-<AAAA-MM-DDTHHMMSS>.md`, horário de Brasília. Se o path já existir, some um sufixo e grave de novo; não substitua. Corpo começa com `# Estado: <assunto>`. Cliente estático passa `workspace` e `project` juntos (nomes no `.ai-memory.toml`, senão o remote normalizado). Não passe `title`. Entregue o path deste corte; o anterior continua sendo a versão anterior.
+4. **Chat novo.** Informe o caminho da página e pare o assunto. Não recole o histórico.
+5. **Aviso ou agendamento.** Conversa nova (`--runs-in new`). Sem mensagem a outro bot se ninguém precisa agir.
 
 ## Medição
 
-Depois do `install.sh`, o script fica em `~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py`. Teste antes de agendar (`--print` mostra o relatório; exit 0 é "tem o que dizer"):
+Depois do `install.sh`, o script fica em `~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py`. `<prefixo-dos-bots>` é o início do nome das pastas em `~/.claude/projects`. Não é caminho de pessoa. Resolva o diretório uma vez (`~/.orca/state` se `TOKENS_ESTADO` não existir) e use o mesmo valor no teste, no precheck e no prompt.
 
 ```bash
-TOKENS_PREFIXO='<prefixo-dos-bots>' \
+ESTADO="${TOKENS_ESTADO:-$HOME/.orca/state}"
+PREFIXO='<prefixo-dos-bots>'
+TOKENS_ESTADO="$ESTADO" TOKENS_PREFIXO="$PREFIXO" \
   python3 -I ~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py --print
 ```
 
-`<prefixo-dos-bots>` é o início do nome das pastas em `~/.claude/projects`. Não é caminho de pessoa.
+A linha `pasta=` desse teste é o diretório deste prefixo. Exit 0 cria ali um `alerta-<carimbo>.txt` novo. Exit 1 não cria nem apaga `alerta-*.txt`, então um teste sem excedente não substitui o alerta que acordou o bot. Outro prefixo grava em outra pasta.
 
 Precheck semanal, segunda às 09:00 (`--day 1`, domingo é 0). `automations run` ignora o precheck de propósito. No Linux, fora de um terminal do Orca, use o executável da sessão (`ORCA_CLI_COMMAND`), não um `orca` genérico:
 
 ```bash
 orca automations create --bot <bot> --name "Medição de tokens" \
   --trigger weekly --day 1 --time 09:00 --runs-in new \
-  --precheck "TOKENS_PREFIXO='<prefixo-dos-bots>' python3 -I ~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py" \
-  --prompt "Leia ~/.orca/state/tokens-bots-ultimo.txt e relate só quem passou do teto. Não meça de novo."
+  --precheck "TOKENS_ESTADO='$ESTADO' TOKENS_PREFIXO='$PREFIXO' python3 -I ~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py" \
+  --prompt "Leia o alerta-*.txt mais novo em <cole a linha pasta= do teste>. Ele só nasce quando há alerta. Relate só quem passou do teto. Não meça de novo."
 ```
-
-Relatório em `TOKENS_ESTADO` (padrão `~/.orca/state`): `tokens-bots-ultimo.txt` e `tokens-bots.log`.
 
 ## Output
 
