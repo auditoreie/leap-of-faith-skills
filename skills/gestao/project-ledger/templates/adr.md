@@ -1,29 +1,50 @@
-# ADR-{{NNNN}}: {{TITLE}}
+# ADR-{{NNNN}}: {{TÍTULO — a decisão em 6 a 10 palavras}}
 
-- **Status:** Accepted
-- **Date:** {{YYYY-MM-DD}}
-- **Source task:** `.claude/tasks/closed/{{TASK_ID}}.md`
+- **Status:** Proposto
+- **Risco:** {{normal | alto}}
+- **Data:** {{AAAA-MM-DD}}
+- **Proposto por:** {{nome}}
+- **Decidido por:** pendente
+- **Data de reavaliação:** {{AAAA-MM-DD}}
+- **Task (ClickUp):** {{URL da task}}
+- **PR:** {{URL do PR, ou "pendente" até abrir}}
 
-## Context
+## Contexto
 
-{{2-4 sentences. Why did this decision come up? Constraints, deadlines, prior ADRs that pushed this forward. Reference [[ADR-XXXX]] when relevant.}}
+{{2 a 4 frases. Por que essa decisão apareceu? Restrições, prazos, ADRs anteriores ([[ADR-XXXX]]).}}
 
-## Decision
+## Decisão
 
-{{What was chosen, in one paragraph. Then a list of rejected alternatives with one-line reasons.}}
+{{O que foi escolhido, em um parágrafo.}}
 
-**Alternatives considered:**
+**Alternativas consideradas:**
 
-- **{{Alternative A}}** — rejected because {{reason}}.
-- **{{Alternative B}}** — rejected because {{reason}}.
+- **{{Alternativa A}}** — descartada porque {{motivo}}.
+- **{{Alternativa B}}** — descartada porque {{motivo}}.
 
-## Consequences
+## Consequências
 
-**Positive:**
-- {{What gets better}}
+**Positivas:**
+- {{O que melhora}}
 
-**Negative:**
-- {{What we accept as cost. This section is non-negotiable — if blank, the decision wasn't real.}}
+**Negativas:**
+- {{O custo que aceitamos. Obrigatório: sem consequência negativa, a decisão não foi real.}}
 
-**Follow-ups:**
-- {{Open task suggestions, e.g. "Implement caminho A (real streaming) — see future task."}}
+**Próximos passos:**
+- {{Tasks sugeridas}}
+
+## Segurança e LGPD
+
+Preencha todos os itens. "não se aplica: <motivo>" vale; deixar em branco ou com `{{...}}` não.
+
+- **Ameaças e abuso:** {{quem pode abusar disso e como; limites de taxa, falha segura}}
+- **Controle de acesso e IDOR:** {{quem pode ler/alterar; o ID da URL/payload é checado contra o dono?}}
+- **Isolamento entre clientes (multi-tenant):** {{toda query filtra por cliente/hotel? há risco de vazar dados de outro cliente?}}
+- **Segredos e credenciais:** {{onde ficam, como rotacionam; nada em código, log ou imagem}}
+- **Dados pessoais (LGPD):** {{quais dados pessoais, base legal, retenção, minimização}}
+- **Validação de entrada:** {{o que é validado nas fronteiras (DTO, schema, upload)}}
+- **Logs:** {{o que vai para log; nenhum dado pessoal, token ou segredo}}
+
+## Resultado
+
+Pendente — preencher na reavaliação (`adr review <n>`): a decisão se confirmou? o que mudou?

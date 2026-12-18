@@ -1,72 +1,74 @@
-# ADR-0001: Baseline — what this repository is and is capable of
+# ADR-????: Baseline — o que este repositório é e faz
 
-- **Status:** Accepted
-- **Date:** {{YYYY-MM-DD}}
-- **Source:** Initial bootstrap (no preceding task)
+- **Status:** Proposto
+- **Risco:** normal
+- **Data:** {{AAAA-MM-DD}}
+- **Proposto por:** {{nome}}
+- **Decidido por:** pendente
+- **Data de reavaliação:** {{AAAA-MM-DD}}
+- **Task (ClickUp):** {{URL da task}}
+- **PR:** pendente
 
-## Context
+## Contexto
 
-This is the foundational record for the repository. Future ADRs reference this as the starting point. It documents what the project does, the stack it sits on, and the capabilities visible at the surface — not an audit of the source code.
+Registro fundador do repositório: o que o projeto faz, a stack e as capacidades visíveis na superfície. Não é auditoria do código; ADRs futuros partem daqui.
 
-## Project purpose
+## Decisão
 
-{{1-3 sentences: what this repo is for, who consumes it, what problem it solves. Pull from README.md if present.}}
+Adotar este mapa de superfície como ponto de partida e ratificar ou revisar, por ADR próprio, cada decisão implícita listada abaixo.
 
-## Stack (surface)
+**Finalidade:** {{1 a 3 frases, do README: para quem é, qual problema resolve.}}
 
-- **Language / runtime:** {{e.g. Node 22, Python 3.12}}
-- **Primary framework(s):** {{from package.json or equivalent}}
-- **Storage:** {{databases, KV, etc — only if obvious from manifests}}
-- **External services:** {{detected from deps, e.g. Supabase, Stripe — high-confidence only}}
-- **Deploy target:** {{detected from config files, e.g. AWS Amplify, Vercel, Docker}}
+**Stack (superfície):**
+- **Linguagem / runtime:** {{ex.: Node 22}}
+- **Frameworks:** {{do manifesto}}
+- **Armazenamento:** {{só se óbvio}}
+- **Serviços externos:** {{só os de alta confiança}}
+- **Deploy:** {{dos arquivos de config}}
 
-## Repository layout (top-level only)
+**Estrutura (só o topo):**
 
 ```
-{{tree of top-level dirs/files with one-line annotation each}}
+{{pastas e arquivos do topo, com uma linha cada}}
 ```
 
-## Capabilities (visible from the surface)
+**Capacidades (visíveis na superfície):**
+- {{o que o repo faz, ancorado em um ponto de entrada ou manifesto; seja conservador}}
 
-- {{Bullet of a thing the repo can do, supported by an entry-point file or manifest. Be conservative — only list what's evident without deep code reading.}}
-- {{...}}
+**Integrações conhecidas:**
+- {{adaptador/SDK/API claramente ligado; sem especulação}}
 
-## Known integrations
+**Decisões implícitas a ratificar** (omita a seção se não houver):
+- **{{Tema}}**: {{o que a config mostra}}. ADR sugerido: `{{slug}}`.
 
-- {{Adapter / SDK / external API that's clearly wired in. Skip speculative ones.}}
+**Lacunas e oportunidades** (dos smell tests; omita se não houver):
+- `[lacuna]` {{o que falta}}. Task sugerida: `{{slug}}`.
 
-## Implicit decisions worth ratifying
+**Alternativas consideradas:**
+- **Não registrar o estado atual** — descartada: ADRs futuros ficariam sem ponto de partida.
 
-Choices visible in the project's config but not written down in an ADR. These are *de facto* decisions that should be ratified (or revisited) explicitly. Each one is a candidate for a follow-up ADR.
+## Consequências
 
-- **{{Topic — e.g. "Deploy target"}}**: {{what the config shows — e.g. "Astro `output: 'server'` + `astro-aws-amplify` adapter → SSR on AWS Amplify"}}. Suggested ADR: `{{slug, e.g. "ratify-deploy-target-amplify"}}`.
-- **{{Topic — e.g. "Persistence layer"}}**: {{what's wired — e.g. "Drizzle ORM + Postgres via `drizzle-orm` dep"}}. Suggested ADR: `{{slug}}`.
-- {{... drop section entirely if no implicit decisions detected ...}}
+**Positivas:**
+- Quem chega (pessoa ou agente) tem um começo; decisões implícitas ficam visíveis.
 
-## Detected gaps and opportunities
+**Negativas:**
+- Parte do mapa pode estar imprecisa por vir só da superfície; corrija por ADR novo.
+- Os smell tests são heurísticas e geram falsos positivos.
 
-From smell tests run during init (no deep code analysis). Each one maps to a candidate task; the user decides which are worth opening.
+**Próximos passos:**
+- Um por item de "decisões implícitas" e "lacunas" (via `adr new` e `/criar-task`).
 
-- `[gap]` {{what's missing — e.g. "Mixed lockfiles: package-lock.json + pnpm-lock.yaml present"}}. Suggested task: `{{slug, e.g. "standardize-pkg-mgr"}}`.
-- `[opportunity]` {{cheap improvement — e.g. "Vitest in deps but no `test` script in package.json"}}. Suggested task: `{{slug}}`.
-- {{... drop section entirely if no smells fired ...}}
+## Segurança e LGPD
 
-## What this baseline does **not** cover
+- **Ameaças e abuso:** não se aplica: documento descritivo, sem mudança de comportamento
+- **Controle de acesso e IDOR:** não se aplica: documento descritivo, sem mudança de comportamento
+- **Isolamento entre clientes (multi-tenant):** não se aplica: documento descritivo, sem mudança de comportamento
+- **Segredos e credenciais:** não se aplica: documento descritivo; não copie valores de config nem de `.env`
+- **Dados pessoais (LGPD):** não se aplica: documento descritivo, sem dado pessoal
+- **Validação de entrada:** não se aplica: documento descritivo, sem mudança de comportamento
+- **Logs:** não se aplica: documento descritivo, sem mudança de comportamento
 
-- Internal architecture and module boundaries (those come in later ADRs as decisions accumulate).
-- Code quality, test coverage, performance characteristics.
-- Decisions that have not yet been written down — assume undocumented choices may be revisited.
+## Resultado
 
-## Consequences
-
-**Positive:**
-- New contributors (human or agent) have a starting point.
-- Future ADRs can reference this as ADR-0001 without restating context.
-- Implicit decisions are now visible — the team can choose to ratify or change them.
-
-**Negative:**
-- Some capabilities listed here may be inaccurate if the surface doesn't reflect reality. Correct in a follow-up ADR if discovered.
-- Smell-test detections are heuristics — a few will be false positives. Ignore the ones that don't apply.
-
-**Follow-ups:**
-- One follow-up per item in "Implicit decisions worth ratifying" and "Detected gaps and opportunities" (user opens via `task new` or `adr new`).
+Pendente — preencher na reavaliação (`adr review <n>`): o mapa continua fiel ao repositório?

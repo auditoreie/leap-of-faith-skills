@@ -1,0 +1,17 @@
+# .github/workflows/check-adr.yml — copie junto com scripts/check-adr.sh
+name: check-adr
+on:
+  pull_request:
+    paths: ['docs/adr/**']
+  push:
+    branches: [main]
+    paths: ['docs/adr/**']
+permissions:
+  contents: read
+jobs:
+  check-adr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # PR aceita ADR provisório (proposto-<slug>.md); na main só número definitivo
+      - run: bash scripts/check-adr.sh docs/adr ${{ github.event_name == 'push' && '--sem-provisorio' || '' }}
