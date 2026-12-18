@@ -6,6 +6,7 @@
 - **Proposto por:** {{nome}}
 - **Decidido por:** pendente
 - **Data de reavaliação:** {{AAAA-MM-DD}}
+- **Substitui:** nenhum
 - **Task (ClickUp):** {{URL da task}}
 - **PR:** pendente
 

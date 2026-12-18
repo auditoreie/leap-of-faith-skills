@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Teste do check-adr.sh em fixtures temporárias. Uso: bash scripts/test-check-adr.sh
+cd "$(dirname "$0")" || exit 1
+CHK=$PWD/check-adr.sh; T=$(mktemp -d "${TMPDIR:-/tmp}/adr-test.XXXXXX"); trap 'rm -r -- "$T"' EXIT
+falhas=0; total=0
+
+# gera ADR válido: adr <dir> <arquivo> [campo=valor ...]  (valores padrão abaixo)
+adr() {
+  local d=$1 f=$2; shift 2; mkdir -p "$d"
+  local st=Aceito rk=normal rv=2027-06-18 dp="Owner (Maria)" pr=https://github.com/x/y/pull/1 sb=nenhum ti="Decisão de teste"
+  local n=${f%%-*}; [ "$n" = proposto ] && n='????'
+  for kv in "$@"; do eval "${kv%%=*}=\${kv#*=}"; done
+  cat > "$d/$f" <<EOT
+# ADR-$n: $ti
+
+- **Status:** $st
+- **Risco:** $rk
+- **Data:** 2026-12-18
+- **Proposto por:** Fulano
+- **Decidido por:** $dp
+- **Data de reavaliação:** $rv
+- **Substitui:** $sb
+- **Task (ClickUp):** https://app.clickup.com/t/abc
+- **PR:** $pr
+
+## Contexto
+c
+## Decisão
+d
+## Consequências
+e
+## Segurança e LGPD
+- **Ameaças e abuso:** a
+- **Controle de acesso e IDOR:** a
+- **Isolamento entre clientes (multi-tenant):** a
+- **Segredos e credenciais:** não se aplica: sem segredo
+- **Dados pessoais (LGPD):** a
+- **Validação de entrada:** a
+- **Logs:** a
+## Resultado
+Pendente
+EOT
+  [ -f "$d/README.md" ] || echo "# Índice" > "$d/README.md"
+  [ "$n" = '????' ] || echo "- [$n]($f) — x" >> "$d/README.md"
+}
+espera() {  # espera <rc> <descrição> <dir> [flags]
+  local rc=$1 desc=$2 d=$3; shift 3; total=$((total + 1))
+  bash "$CHK" "$d" "$@" > "$T/out" 2>&1; local got=$?
+  if [ "$got" = "$rc" ]; then echo "ok   $desc"; else echo "FALHA $desc (esperado $rc, veio $got)"; sed 's/^/     /' "$T/out" | head -3; falhas=$((falhas + 1)); fi
+}
+
+adr "$T/ok" 0001-a.md;                                    espera 0 "ADR válido" "$T/ok"
+espera 0 "válido no estrito" "$T/ok" --estrito
+adr "$T/leap1" 0001-a.md rv=2028-02-29;                   espera 0 "29/02/2028 (bissexto)" "$T/leap1"
+adr "$T/leap2" 0001-a.md rv=2027-02-29;                   espera 1 "29/02/2027 inexistente" "$T/leap2"
+adr "$T/leap3" 0001-a.md rv=2100-02-29;                   espera 1 "29/02/2100 (século não bissexto)" "$T/leap3"
+adr "$T/leap4" 0001-a.md rv=2000-02-29;                   espera 0 "29/02/2000 (século bissexto)" "$T/leap4"
+adr "$T/d31" 0001-a.md rv=2026-04-31;                     espera 1 "31/04 inexistente" "$T/d31"
+adr "$T/prop" 0001-a.md st=Proposto dp=pendente pr=pendente; espera 0 "numerado Proposto, modo normal" "$T/prop"
+espera 1 "numerado Proposto no estrito" "$T/prop" --estrito
+adr "$T/prov" proposto-a.md st=Proposto dp=pendente pr=pendente; espera 0 "provisório, modo normal" "$T/prov"
+espera 1 "provisório no estrito" "$T/prov" --estrito
+adr "$T/hist" 0001-a.md st=Rejeitado; espera 0 "Rejeitado no estrito" "$T/hist" --estrito
+adr "$T/sub" 0001-a.md "st=Substituído por ADR-0002"; adr "$T/sub" 0002-b.md sb=ADR-0001; espera 0 "substituição bidirecional" "$T/sub" --estrito
+adr "$T/auto" 0001-a.md "st=Substituído por ADR-0001"; espera 1 "autossubstituição (status)" "$T/auto"
+adr "$T/auto2" 0001-a.md sb=ADR-0001;                  espera 1 "autossubstituição (Substitui)" "$T/auto2"
+adr "$T/tit" 0001-a.md "ti=";                          espera 1 "título vazio" "$T/tit"
+adr "$T/own" 0001-a.md rk=alto "dp=Owner (pendente)";  espera 1 "owner pendente em risco alto" "$T/own"
+adr "$T/own2" 0001-a.md rk=alto "dp=Beltrano";         espera 1 "risco alto sem owner" "$T/own2"
+adr "$T/dup" 0001-a.md; adr "$T/dup" 0001-b.md;        espera 1 "número repetido" "$T/dup"
+adr "$T/sp dir/com espaço" 0001-a.md;                  espera 0 "diretório com espaço" "$T/sp dir/com espaço"
+adr "$T/leg" 0001-a.md; mkdir -p "$T/leg"; printf 'antigo com espaço.md\n' > "$T/leg/LEGADO"; echo 'sem formato' > "$T/leg/antigo com espaço.md"; echo '- [x](antigo com espaço.md)' >> "$T/leg/README.md"
+espera 0 "LEGADO com nome com espaço" "$T/leg"
+adr "$T/crlf" 0001-a.md; sed -i.bak 's/$/\r/' "$T/crlf/0001-a.md"; rm -f "$T/crlf/0001-a.md.bak"; espera 0 "arquivo CRLF" "$T/crlf"
+adr "$T/under" 0001-a.md; echo x > "$T/under/_modelo.md";  espera 0 "_*.md ignorado" "$T/under"
+total=$((total + 1))
+if [ "$(bash "$CHK" "$T/ok" --proximo)" = 0002 ]; then echo "ok   --proximo"; else echo "FALHA --proximo"; falhas=$((falhas + 1)); fi
+echo; echo "$((total - falhas))/$total cenários ok"; [ $falhas -eq 0 ]

@@ -1,8 +1,10 @@
-# .github/workflows/check-adr.yml — copie junto com scripts/check-adr.sh
+# .github/workflows/check-adr.yml — OPCIONAL (só para quem tem Actions); copie junto com scripts/check-adr.sh.
+# O protocolo obrigatório não depende dele: veja "Numeração sem colisão" em conventions.md.
 name: check-adr
 on:
   pull_request:
-    paths: ['docs/adr/**']
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths: ['docs/adr/**', 'scripts/check-adr.sh']
   push:
     branches: [main]
     paths: ['docs/adr/**']
@@ -12,6 +14,11 @@ jobs:
   check-adr:
     runs-on: ubuntu-latest
     steps:
+      # No pull_request o checkout padrão é a árvore JÁ MESCLADA com o destino: um número repetido aparece aqui.
       - uses: actions/checkout@v4
-      # PR aceita ADR provisório (proposto-<slug>.md); na main só número definitivo
-      - run: bash scripts/check-adr.sh docs/adr ${{ github.event_name == 'push' && '--sem-provisorio' || '' }}
+      # Estrito na main e em PR com o rótulo "adr-pronto" (mesmo que o dev aplica ao aceitar);
+      # sem o rótulo, ADR provisório é permitido durante a revisão.
+      - env:
+          ESTRITO: ${{ github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'adr-pronto') }}
+        run: |
+          if [ "$ESTRITO" = true ]; then bash scripts/check-adr.sh docs/adr --estrito; else bash scripts/check-adr.sh docs/adr; fi

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Hook OPCIONAL de pre-push: roda scripts/check-adr.sh antes de publicar.
+# Instalação: cp templates/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+#   (ou: git config core.hooksPath <pasta com este arquivo>)
+# Vira estrito ao empurrar para main/master (ou refs de ADR_ESTRITO_REFS, separadas por espaço)
+# e quando ADR_ESTRITO=1. Só roda se houver docs/adr e o script no repositório.
+# Para pular em emergência use o mecanismo do próprio git; não é para ser contornado no dia a dia.
+raiz=$(git rev-parse --show-toplevel) || exit 0
+[ -x "$raiz/scripts/check-adr.sh" ] || [ -f "$raiz/scripts/check-adr.sh" ] || exit 0
+[ -d "$raiz/docs/adr" ] || exit 0
+refs=${ADR_ESTRITO_REFS:-"refs/heads/main refs/heads/master"}
+estrito=${ADR_ESTRITO:-0}
+while read -r _ _ remote_ref _; do
+  for r in $refs; do [ "$remote_ref" = "$r" ] && estrito=1; done
+done
+if [ "$estrito" = 1 ]; then
+  bash "$raiz/scripts/check-adr.sh" "$raiz/docs/adr" --estrito
+else
+  bash "$raiz/scripts/check-adr.sh" "$raiz/docs/adr"
+fi

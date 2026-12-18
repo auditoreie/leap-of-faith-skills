@@ -17,7 +17,7 @@ Voz do time, no presente ou passado, nunca futuro ("vamos…").
 |---|---|
 | `Proposto` | Nasce no PR. Arquivo `proposto-<slug>.md`, `Decidido por: pendente`. |
 | `Aceito` | Passa a este no merge, com número definitivo e `Decidido por` preenchido. |
-| `Substituído por ADR-NNNN` | Um ADR novo (`Supersedes ADR-XXXX`) tomou o lugar. |
+| `Substituído por ADR-NNNN` | Um ADR novo (com `Substitui: ADR-XXXX`) tomou o lugar; o antigo recebe `Status: Substituído por ADR-NNNN`. O check rejeita referência inexistente ou autossubstituição. |
 | `Descontinuado` | A decisão deixou de valer sem substituta. |
 | `Rejeitado` | Foi proposto e o time decidiu não adotar; fica para não repetir a discussão. |
 
@@ -29,21 +29,24 @@ Sete itens, todos preenchidos: ameaças e abuso; controle de acesso e IDOR; isol
 
 ## Reavaliação
 
-`Data de reavaliação` é obrigatória (padrão: 6 meses; decisão volátil, menos). Na data, `adr due` lista o ADR e `adr review <n>` preenche **Resultado**: a decisão se confirmou? o que mudou? Resultado e reavaliação são as únicas edições permitidas num ADR Aceito, além do status `Substituído por`/`Descontinuado`.
+`Data de reavaliação` é obrigatória (padrão: 6 meses; decisão volátil, menos). Na data, `adr due` lista o ADR e `adr review <n>` preenche **Resultado**: a decisão se confirmou? o que mudou? Resultado, reavaliação e o vínculo `Substituído por` são as únicas edições permitidas num ADR Aceito, além do status `Substituído por`/`Descontinuado`.
 
 ## Numeração sem colisão
 
+Protocolo **obrigatório**, vale com ou sem CI:
+
 - Dois PRs abertos nunca disputam número: o PR carrega `proposto-<slug>.md` (título `ADR-????`).
-- O número definitivo sai no aceite (`adr accept`), pelo **próximo livre** (`check-adr.sh --proximo`, que conta também o legado). Quatro dígitos, nunca reutilizado.
+- No merge, **quem mergeia** (o bot de release ou o dev) faz o aceite, **um ADR por vez**: (1) atualiza a branch com o destino; (2) atribui o número definitivo, o próximo livre (`check-adr.sh --proximo`, que conta o legado), 4 dígitos, nunca reutilizado; (3) roda `check-adr.sh --estrito` **na árvore resultante**; (4) só então mergeia. Se o destino recebeu outro ADR depois do passo 1, repete tudo.
+- O modo `--estrito` rejeita provisório, ADR numerado ainda `Proposto` e `Decidido por`/`PR` pendentes; estados históricos válidos (Aceito, Substituído, Descontinuado, Rejeitado) passam.
 - O índice só ganha a linha no aceite, o que evita conflito de merge no `README.md`.
-- Colisão na corrida (dois aceites simultâneos): o CI falha com "número repetido" no segundo; rebase e novo aceite renumera o ADR ainda não mergeado.
-- A main nunca deve ter `proposto-*.md`: o CI da main roda com `--sem-provisorio`.
+- Opcional: hook local `templates/pre-push` (estrito ao empurrar para main/master) e, para quem tem Actions, `templates/ci-check-adr.yml` (estrito na main e em PR com o rótulo `adr-pronto`; o checkout de PR já é a árvore mesclada). Ambos são rede de proteção; o protocolo acima é o que impede a colisão.
+- A main nunca deve ter `proposto-*.md`.
 
 ## Migração de repositório fora do padrão
 
 Caso real: `hmax-api-hub`, ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, status em português variado ("Aceita", "Aceita (hotfix)", "Proposta") e campos em formato próprio. Regra: **não renumerar, não reescrever, não mover**. Só registrar.
 
-1. Copie `scripts/check-adr.sh` para o repo e `templates/ci-check-adr.yml` para `.github/workflows/`.
+1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
 2. Liste o que já existe como legado:
    `cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO`
 3. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, com o arquivo no link. No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
@@ -54,7 +57,7 @@ ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; nã
 
 ## CI em qualquer repo
 
-Copie `scripts/check-adr.sh` e `templates/ci-check-adr.yml`. O script é bash puro (macOS e Linux), só leitura, sem dependências. Saída `ERRO <arquivo>: <motivo>` e código 1. Adicione `templates/pr-checklist.md` ao template de PR.
+Copie `scripts/check-adr.sh` (e, opcionalmente, `templates/ci-check-adr.yml` e `templates/pre-push`). O script é bash puro (macOS e Linux), só leitura, sem dependências. Aceita caminhos com espaço, arquivos CRLF e ignora `README.md` e `_*.md`. Saída `ERRO <arquivo>: <motivo>` e código 1. Adicione `templates/pr-checklist.md` ao template de PR.
 
 ## Slugs e rascunhos
 

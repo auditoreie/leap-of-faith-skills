@@ -33,9 +33,10 @@ Roteie pela intenção ou pelo primeiro argumento. **Faça só o que foi pedido.
 ├── docs/adr/                    ← VERSIONADO
 │   ├── README.md                ← índice (linha só para ADR com número definitivo)
 │   ├── LEGADO                   ← (opcional) ADRs fora do padrão, isentos de campos
+│   ├── _como-adicionar.md       ← guia manual (sem IA); `_modelo.md` = template (`_*` o check ignora)
 │   ├── NNNN-<slug>.md           ← definitivo (4 dígitos, próximo livre, nunca reutilizado)
 │   └── proposto-<slug>.md       ← provisório, só enquanto o PR está aberto
-├── scripts/check-adr.sh         ← cópia de scripts/check-adr.sh desta skill (CI)
+├── scripts/check-adr.sh         ← cópia do script desta skill (hook de pre-push e CI opcional)
 └── .claude/tasks/               ← opcional, local, no .gitignore
 ```
 
@@ -52,28 +53,29 @@ Roteie pela intenção ou pelo primeiro argumento. **Faça só o que foi pedido.
 1. Slug: minúsculo, hífen, ≤ 40 caracteres, verbo no infinitivo (`migrar-auth-provider`).
 2. Peça a **URL da task do ClickUp**. Sem task, sugira `/criar-task`; não invente URL.
 3. Leia o índice e até 3 ADRs relacionados (restrições, `[[ADR-XXXX]]`).
-4. Crie `docs/adr/proposto-<slug>.md` de `templates/adr.md`: título `# ADR-????: ...`, `Status: Proposto`, `Decidido por: pendente`, `PR: pendente`, `Proposto por` = quem pediu, `Data de reavaliação` (sugira +6 meses; pergunte se a decisão for volátil).
+4. Crie `docs/adr/proposto-<slug>.md` de `templates/adr.md`: título `# ADR-????: ...`, `Status: Proposto`, `Substitui: nenhum` (ou `ADR-NNNN`), `Decidido por: pendente`, `PR: pendente`, `Proposto por` = quem pediu, `Data de reavaliação` (sugira +6 meses; pergunte se a decisão for volátil).
 5. **Risco alto** (dinheiro, autenticação, credencial, dados de vários clientes, schema ou migração, dependência nova de produção): `Risco: alto`; quem aceita é o owner.
 6. Preencha **Segurança e LGPD** item a item, a partir do contexto. Sem dado: pergunte. Não se aplica: escreva `não se aplica: <motivo>`; nunca deixe em branco.
 7. Rode `scripts/check-adr.sh`, informe o caminho e o próximo passo (abrir o PR com o link do ADR). Se usar ADR sem rascunho, parta do contexto da conversa.
 
 ## `adr accept <slug>`
 
-Só depois da aprovação no PR (o owner, se `Risco: alto`) e com a branch atualizada: `git fetch` e rebase/merge da main antes.
+Protocolo obrigatório, independente de CI: quem mergeia (dev ou bot de release) faz o aceite **um ADR por vez**, depois da aprovação no PR (o owner, se `Risco: alto`).
 
-1. `n=$(scripts/check-adr.sh docs/adr --proximo)`: próximo número livre contando legado.
-2. Renomeie `proposto-<slug>.md` para `<n>-<slug>.md` (`git mv`), título `# ADR-<n>:`.
-3. `Status: Aceito`; `Decidido por: <nome do aprovador>` (risco alto: `Owner (<nome>)`); `PR` com a URL real.
-4. Adicione a linha ao índice com uma frase que diga a decisão, não só o tema.
-5. Rode o check com `--sem-provisorio`. Não faça commit sem o usuário pedir.
-6. Se outro PR tomou o mesmo número, o CI falha com "número repetido": rebase e repita o aceite (ADR não mergeado pode renumerar).
+1. Atualize a branch com o destino: `git fetch` e `git merge origin/<destino>` (sem rebase nem force push).
+2. `n=$(scripts/check-adr.sh docs/adr --proximo)`: próximo número livre, contando o legado.
+3. `git mv proposto-<slug>.md <n>-<slug>.md`, título `# ADR-<n>:`.
+4. `Status: Aceito`; `Decidido por: <aprovador>` (risco alto: `Owner (<nome>)`); `PR` com a URL real. Se substitui outro: `Substitui: ADR-NNNN` aqui e `Status: Substituído por ADR-<n>` no antigo.
+5. Linha no índice, com uma frase que diga a decisão.
+6. **`scripts/check-adr.sh docs/adr --estrito` na árvore atualizada** precisa dar OK antes do merge. Se o destino andou depois do passo 1, repita desde o passo 1.
+7. Não faça commit sem o usuário pedir.
 
 ## `adr review <n>` e `adr due`
 
 - `adr due`: `scripts/check-adr.sh docs/adr --vencidos` (ordenado por data); mostre arquivo e data.
 - `adr review <n>`: leia só esse ADR. Pergunte: a decisão se confirmou? o que mudou (custo, incidente, escala)? ação: manter, substituir ou descontinuar. Preencha **Resultado** (data, confirmou sim/parcial/não, o que mudou, ação) e:
   - manter: nova `Data de reavaliação`;
-  - substituir: `Status: Substituído por ADR-NNNN` (o novo ADR nasce por `adr new`, com `Supersedes`);
+  - substituir: `Status: Substituído por ADR-NNNN` (o novo ADR nasce por `adr new`, com `Substitui: ADR-<este>`);
   - descontinuar: `Status: Descontinuado`.
   Esses campos e o Resultado são as **únicas edições** permitidas num ADR Aceito.
 
@@ -87,7 +89,7 @@ Leia `conventions.md` (seção Migração). Resumo: não renumere nem reescreva 
 
 ## Safe-mode
 
-- **Nunca execute git** (commit, push, merge) sem pedido explícito; ADRs são escritos, não commitados. `git mv` e `git fetch` do `adr accept` são permitidos.
+- **Nunca execute git** (commit, push, merge) sem pedido explícito; ADRs são escritos, não commitados. `git fetch`, `git merge <destino>` e `git mv` do `adr accept` são permitidos.
 - Nunca apague arquivos; nunca edite ADR Aceito além do permitido; nunca invente URL de task ou PR.
 - Nada vai ao ClickUp sem `sync clickup` explícito. Nunca escreva segredo, `.env` nem dado pessoal real num ADR.
 
@@ -100,4 +102,4 @@ Leia `conventions.md` (seção Migração). Resumo: não renumere nem reescreva 
 
 Uma linha com o resultado (arquivo criado/movido, status), o resultado do check e o próximo passo. Sem recapitular o ADR.
 
-Quem não usa Claude Code: veja `README.md` desta pasta.
+Quem não usa Claude Code: `templates/como-adicionar.md` (instalação no `README.md` desta pasta).
