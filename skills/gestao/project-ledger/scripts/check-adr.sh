@@ -10,7 +10,8 @@
 #   --vencidos  lista ADRs Aceitos com reavaliação vencida e sai
 # ADRs fora do padrão (legado) entram em `<dir>/LEGADO` (um nome de arquivo por linha, # comenta):
 # ficam isentos de campos e status, mas precisam constar no índice e contam na numeração.
-# Campos aceitam comentário HTML de uma linha (<!-- ... -->), ignorado na leitura.
+# Comentário HTML (<!-- ou -->) em linha de campo ou de item de Segurança é ERRO (falha fechado);
+# observações vão em linha separada, que é ignorada.
 # `Substitui` é opcional: ausente vale "nenhum" (formato anterior); se presente, é validado.
 # Arquivos `README.md` e `_*.md` (guia, modelo) são ignorados.
 # Somente leitura. Compatível com bash 3.2 (macOS) e Linux; aceita caminhos com espaço.
@@ -32,10 +33,8 @@ legado=""
 [ -f "$dir/LEGADO" ] && legado=$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/[[:space:]]*$//; /^$/d')
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
-# remove cada comentário HTML (<!-- ... -->, de uma linha) separadamente, mesmo com ">" dentro, preservando o texto entre eles
-semcom() { awk '{ o=""; r=$0; while ((i=index(r,"<!--"))>0) { o=o substr(r,1,i-1); r=substr(r,i+4); j=index(r,"-->"); if (j==0) { r=""; break }; r=substr(r,j+3) } o=o r; sub(/[ \t]+$/,"",o); print o }'; }
 # campo "- **Nome:** valor" -> valor sem espaços nas pontas
-campo() { lf "$1" | semcom | awk -v p="- **$2:**" 'index($0,p)==1 { v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }'; }
+campo() { lf "$1" | awk -v p="- **$2:**" 'index($0,p)==1 { v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }'; }
 tem_campo() { lf "$1" | grep -q "^- \*\*$2:\*\*"; }
 # corpo de "## Nome" até o próximo "##"
 secao() { lf "$1" | awk -v n="## $2" '$0==n||index($0,n" ")==1 {f=1;next} /^## /{f=0} f'; }
@@ -114,6 +113,7 @@ for f in ${files[@]+"${files[@]}"}; do
     err "$b" "título deve ser '# ADR-NNNN: <título>' (ou ADR-????: se provisório)"
   fi
   lf "$f" | grep -q '{{' && err "$b" "placeholder {{...}} sem preencher"
+  lf "$f" | grep -qE '^- \*\*.*(<!--|-->)' && err "$b" "comentário HTML não é permitido na linha do campo; ponha a observação em linha separada"
 
   for c in Status Risco Data "Proposto por" "Decidido por" "Data de reavaliação" "Task (ClickUp)" PR; do
     vazio "$(campo "$f" "$c")" && err "$b" "campo obrigatório vazio: $c"
@@ -167,7 +167,7 @@ for f in ${files[@]+"${files[@]}"}; do
   sec=$(secao "$f" "Segurança e LGPD")
   for l in "Ameaças e abuso" "Controle de acesso e IDOR" "Isolamento entre clientes (multi-tenant)" \
            "Segredos e credenciais" "Dados pessoais (LGPD)" "Validação de entrada" Logs; do
-    v=$(printf '%s\n' "$sec" | semcom | awk -v p="- **$l:**" 'index($0,p)==1{v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit}')
+    v=$(printf '%s\n' "$sec" | awk -v p="- **$l:**" 'index($0,p)==1{v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit}')
     if vazio "$v"; then err "$b" "Segurança e LGPD: item vazio: $l"
     elif printf '%s' "$v" | grep -qiE '^n(ã|a)o se aplica:?$'; then err "$b" "Segurança e LGPD: '$l' sem motivo após 'não se aplica:'"; fi
   done

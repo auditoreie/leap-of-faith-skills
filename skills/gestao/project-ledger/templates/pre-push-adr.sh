@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Hook OPCIONAL de pre-push: roda scripts/check-adr.sh antes de publicar.
-# Instalação (nunca sobrescreve hook existente; veja README.md da skill):
+# Instalação (só se não existir nenhum pre-push; veja README.md da skill):
 #   cp templates/pre-push-adr.sh scripts/pre-push-adr.sh   # cópia versionada no repo
-#   e chame-a do hook efetivo (`git rev-parse --git-path hooks`)/pre-push, preservando stdin e código de saída.
+#   e um hook em `git rev-parse --git-path hooks`/pre-push que a execute.
 # Lê as refs do pre-push em stdin. Vira estrito ao empurrar para main/master (ou refs de
 # ADR_ESTRITO_REFS, separadas por espaço) e quando ADR_ESTRITO=1. Só roda se houver docs/adr
 # e scripts/check-adr.sh no repositório.

@@ -91,7 +91,9 @@ adr "$T/old" 0001-a.md; sed -i.bak '/Substitui:/d' "$T/old/0001-a.md"; rm -f "$T
 espera 0 "formato anterior sem Substitui (normal)" "$T/old"
 espera 0 "formato anterior sem Substitui (estrito)" "$T/old" --estrito
 adr "$T/subv" 0001-a.md "sb="; espera 1 "Substitui presente e vazio" "$T/subv"
-adr "$T/subc" 0001-a.md "sb=nenhum   <!-- ou ADR-NNNN; vira \"Substituído por ADR-<este>\" -->"; espera 0 "comentário HTML com > no valor do campo" "$T/subc"
+adr "$T/subc" 0001-a.md "sb=nenhum   <!-- ou ADR-NNNN; vira \"Substituído por ADR-<este>\" -->"; espera 1 "comentário único na linha do campo" "$T/subc"
+adr "$T/sepc" 0001-a.md; sed -i.bak 's|^## Contexto|<!-- observação em linha separada -->\n## Contexto|' "$T/sepc/0001-a.md"; rm -f "$T/sepc/0001-a.md.bak"; espera 0 "comentário em linha separada é ignorado" "$T/sepc" --estrito
+adr "$T/unc" 0001-a.md rk=alto "dp=Owner (<!-- nota sem fechamento) pendente"; espera 1 "comentário sem fechamento (estrito)" "$T/unc" --estrito
 adr "$T/subx" 0001-a.md sb=ADR-0099; espera 1 "Substitui aponta para ADR inexistente" "$T/subx"
 # N3: instalação do hook não sobrescreve hook existente (trecho do README, em repositório temporário)
 # shellcheck disable=SC2016  # o trecho é executado depois, em outro shell
@@ -102,27 +104,15 @@ if [ "$(cd "$T/rh" && bash -c "$inst")" = RECUSADO ] && grep -q "meu hook" "$T/r
 git init -q "$T/rh2"; rm -f "$T/rh2/.git/hooks/pre-push"; git -C "$T/rh2" config core.hooksPath "$T/rh2/meus-hooks"
 total=$((total + 1))
 if [ "$(cd "$T/rh2" && bash -c "$inst")" = INSTALADO ] && [ -f "$T/rh2/meus-hooks/pre-push" ]; then echo "ok   instala em core.hooksPath"; else echo "FALHA core.hooksPath"; falhas=$((falhas + 1)); fi
-# N5: remoção de comentários não pode apagar texto real entre dois comentários
+# comentário HTML em linha de campo/item de Segurança é erro (falha fechado)
 adr "$T/og" 0001-a.md rk=alto "dp=Owner (<!-- nota --> pendente <!-- nota -->)"; espera 1 "owner-greedy (estrito)" "$T/og" --estrito
 adr "$T/sg" 0001-a.md "sb=nenhum <!-- nota --> ADR-0099 <!-- nota -->"; espera 1 "sub-greedy (estrito)" "$T/sg" --estrito
 adr "$T/sec" 0001-a.md; sed -i.bak 's#^- \*\*Logs:\*\*.*#- **Logs:** não se aplica: <!-- nota --> teste de documento <!-- nota -->#' "$T/sec/0001-a.md"; rm -f "$T/sec/0001-a.md.bak"
-espera 0 "security-greedy (motivo real preservado)" "$T/sec" --estrito
+espera 1 "security-greedy" "$T/sec" --estrito
 adr "$T/se" 0001-a.md; sed -i.bak 's#^- \*\*Logs:\*\*.*#- **Logs:** <!-- só comentário -->#' "$T/se/0001-a.md"; rm -f "$T/se/0001-a.md.bak"
 espera 1 "security-empty (só comentário)" "$T/se"
 adr "$T/sbe" 0001-a.md "sb=<!-- só comentário -->"; espera 1 "sub-empty (só comentário)" "$T/sbe"
 adr "$T/re" 0001-a.md "dp=<!-- só comentário -->"; espera 1 "required-empty (só comentário)" "$T/re"
-# N4: composição guardada do README (bloco real entre os marcadores)
-awk '/^# compor-inicio/{f=1;next} /^# compor-fim/{f=0} f' ../README.md > "$T/compor.tpl"
-compor() {  # compor <codigo-existente> <rc-do-adr> -> imprime rc do hook composto e quais refs cada bloco recebeu
-  local d; d=$(mktemp -d "$T/c.XXXXXX"); mkdir -p "$d/scripts"; git init -q "$d"
-  # shellcheck disable=SC2016
-  printf '#!/usr/bin/env bash\nr=$(cat); printf "%%s" "$r" > "%s/adr.refs"; exit %s\n' "$d" "$2" > "$d/scripts/pre-push-adr.sh"
-  { echo '#!/usr/bin/env bash'; sed "s#^  : .*#  cat > \"$d/gate.refs\"; $1#" "$T/compor.tpl"; } > "$d/hook"
-  (cd "$d" && printf 'refs/heads/a x refs/heads/b y\n' | bash ./hook >/dev/null 2>&1); echo "$? $(cat "$d/gate.refs" 2>/dev/null) | $(cat "$d/adr.refs" 2>/dev/null)"
-}
-total=$((total + 1)); r=$(compor "(exit 42)" 0);  case "$r" in "42 refs/heads/a x refs/heads/b y |"*) echo "ok   gate 42 -> composto 42, ADR não roda" ;; *) echo "FALHA gate 42: $r"; falhas=$((falhas + 1)) ;; esac
-total=$((total + 1)); r=$(compor "exit 42" 0);    case "$r" in "42 "*) echo "ok   gate que termina em exit 42 -> 42" ;; *) echo "FALHA exit 42: $r"; falhas=$((falhas + 1)) ;; esac
-total=$((total + 1)); r=$(compor "true" 37);      case "$r" in "37 refs/heads/a x refs/heads/b y | refs/heads/a x refs/heads/b y") echo "ok   gate 0 e ADR 37 -> 37, ambos recebem as refs" ;; *) echo "FALHA ADR 37: $r"; falhas=$((falhas + 1)) ;; esac
 total=$((total + 1))
 if [ "$(bash "$CHK" "$T/ok" --proximo)" = 0002 ]; then echo "ok   --proximo"; else echo "FALHA --proximo"; falhas=$((falhas + 1)); fi
 echo; echo "$((total - falhas))/$total cenários ok"; [ $falhas -eq 0 ]

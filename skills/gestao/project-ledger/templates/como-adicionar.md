@@ -8,7 +8,7 @@ ADR = registro curto de uma decisão de engenharia, versionado em `docs/adr/`. A
 
 1. Garanta a task no ClickUp e copie a URL.
 2. Copie `docs/adr/_modelo.md` para `docs/adr/proposto-<slug>.md` (slug em minúsculas com hífen, ex.: `trocar-fila-de-eventos`).
-3. Preencha tudo, sem `{{...}}`: título `# ADR-????: ...`, `Status: Proposto`, `Risco`, `Proposto por`, `Data de reavaliação` (em geral +6 meses), `Substitui` (`nenhum` ou `ADR-NNNN`), URL da task, `Decidido por: pendente`, `PR: pendente`.
+3. Preencha tudo, sem `{{...}}` e **sem comentário HTML (`<!--`) nas linhas de campo ou de Segurança** (o check reprova; observações vão em linha separada): título `# ADR-????: ...`, `Status: Proposto`, `Risco`, `Proposto por`, `Data de reavaliação` (em geral +6 meses), `Substitui` (`nenhum` ou `ADR-NNNN`), URL da task, `Decidido por: pendente`, `PR: pendente`.
 4. Preencha **Segurança e LGPD**: os 7 itens. Não se aplica? `não se aplica: <motivo>`. Em branco, o check reprova.
 5. Abra o PR, marque o checklist do template de PR e ponha a URL do PR no campo `PR`.
 6. Valide: `bash scripts/check-adr.sh` (da raiz do repo).
