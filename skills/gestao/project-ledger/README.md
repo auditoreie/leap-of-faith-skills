@@ -27,10 +27,14 @@ else
 fi
 ```
 
-Já existe um hook? Adicione ao final dele, preservando as refs (stdin) e o código de saída do ADR:
+Já existe um hook? Componha com guarda: o ADR só roda se o bloco anterior teve sucesso, e ambos recebem as refs (stdin). Cole o código existente dentro do subshell; um `exit N` dele só encerra o subshell e o código é devolvido:
 
 ```bash
-refs=$(cat)                                   # guarde o stdin no início do hook existente
-# ... código existente, usando "$refs" se precisar ...
+# compor-inicio
+refs=$(cat)
+printf '%s\n' "$refs" | (
+  : # ... cole aqui o código existente do hook (pode terminar em exit N) ...
+) || exit $?
 printf '%s\n' "$refs" | bash "$(git rev-parse --show-toplevel)/scripts/pre-push-adr.sh" || exit $?
+# compor-fim
 ```

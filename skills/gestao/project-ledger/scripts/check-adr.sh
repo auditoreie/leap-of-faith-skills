@@ -32,7 +32,8 @@ legado=""
 [ -f "$dir/LEGADO" ] && legado=$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/[[:space:]]*$//; /^$/d')
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
-semcom() { sed 's/<!--.*-->//; s/[[:space:]]*$//'; }   # remove comentário HTML de uma linha
+# remove cada comentário HTML (<!-- ... -->, de uma linha) separadamente, mesmo com ">" dentro, preservando o texto entre eles
+semcom() { awk '{ o=""; r=$0; while ((i=index(r,"<!--"))>0) { o=o substr(r,1,i-1); r=substr(r,i+4); j=index(r,"-->"); if (j==0) { r=""; break }; r=substr(r,j+3) } o=o r; sub(/[ \t]+$/,"",o); print o }'; }
 # campo "- **Nome:** valor" -> valor sem espaços nas pontas
 campo() { lf "$1" | semcom | awk -v p="- **$2:**" 'index($0,p)==1 { v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }'; }
 tem_campo() { lf "$1" | grep -q "^- \*\*$2:\*\*"; }
