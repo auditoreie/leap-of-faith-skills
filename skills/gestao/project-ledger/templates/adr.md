@@ -6,9 +6,11 @@
 - **Proposto por:** {{nome}}
 - **Decidido por:** pendente
 - **Data de reavaliação:** {{AAAA-MM-DD}}
-- **Substitui:** nenhum   <!-- ou ADR-NNNN (vírgula para vários); o ADR antigo passa a "Substituído por ADR-<este>" -->
+- **Substitui:** nenhum
 - **Task (ClickUp):** {{URL da task}}
 - **PR:** {{URL do PR, ou "pendente" até abrir}}
+
+<!-- Substitui: "nenhum" ou ADR-NNNN (vírgula para vários); o ADR antigo passa a "Substituído por ADR-<este>". -->
 
 ## Contexto
 

@@ -73,6 +73,35 @@ adr "$T/leg" 0001-a.md; mkdir -p "$T/leg"; printf 'antigo com espaço.md\n' > "$
 espera 0 "LEGADO com nome com espaço" "$T/leg"
 adr "$T/crlf" 0001-a.md; sed -i.bak 's/$/\r/' "$T/crlf/0001-a.md"; rm -f "$T/crlf/0001-a.md.bak"; espera 0 "arquivo CRLF" "$T/crlf"
 adr "$T/under" 0001-a.md; echo x > "$T/under/_modelo.md";  espera 0 "_*.md ignorado" "$T/under"
+# N1: template REAL (placeholders trocados por valores válidos), com o comentário HTML do template intacto
+real() {  # real <dir> <arquivo-template> <nome-final>
+  mkdir -p "$1"
+  sed -e 's#^\(- \*\*Risco:\*\*\).*#\1 normal#' -e 's#^\(- \*\*Data:\*\*\).*#\1 2026-12-18#' \
+      -e 's#^\(- \*\*Proposto por:\*\*\).*#\1 Fulano#' -e 's#^\(- \*\*Data de reavaliação:\*\*\).*#\1 2027-06-18#' \
+      -e 's#^\(- \*\*Task (ClickUp):\*\*\).*#\1 https://app.clickup.com/t/abc#' -e 's#^\(- \*\*PR:\*\*\).*#\1 pendente#' \
+      -e 's#{{[^}]*}}#valor#g' -e '1s#.*#\# ADR-????: Título de teste#' "$SKILLDIR/templates/$2" > "$1/$3"
+  echo "# Índice" > "$1/README.md"
+}
+SKILLDIR=$(cd .. && pwd)
+real "$T/tpl" adr.md proposto-a.md;                       espera 0 "templates/adr.md real preenchido" "$T/tpl"
+grep -q 'Substitui: "nenhum"' "$T/tpl/proposto-a.md" && { total=$((total + 1)); echo "ok   template mantém o comentário HTML"; }
+real "$T/tplb" adr-0001-baseline.md proposto-baseline.md; espera 0 "baseline real preenchido" "$T/tplb"
+# N2: formato anterior (sem Substitui) passa no normal e no estrito
+adr "$T/old" 0001-a.md; sed -i.bak '/Substitui:/d' "$T/old/0001-a.md"; rm -f "$T/old/0001-a.md.bak"
+espera 0 "formato anterior sem Substitui (normal)" "$T/old"
+espera 0 "formato anterior sem Substitui (estrito)" "$T/old" --estrito
+adr "$T/subv" 0001-a.md "sb="; espera 1 "Substitui presente e vazio" "$T/subv"
+adr "$T/subc" 0001-a.md "sb=nenhum <!-- obs -->"; espera 0 "comentário HTML no valor do campo" "$T/subc"
+adr "$T/subx" 0001-a.md sb=ADR-0099; espera 1 "Substitui aponta para ADR inexistente" "$T/subx"
+# N3: instalação do hook não sobrescreve hook existente (trecho do README, em repositório temporário)
+# shellcheck disable=SC2016  # o trecho é executado depois, em outro shell
+inst='H=$(git rev-parse --git-path hooks); if [ -e "$H/pre-push" ]; then echo RECUSADO; else mkdir -p "$H" && printf "#!/usr/bin/env bash\nexec true\n" > "$H/pre-push" && echo INSTALADO; fi'
+git init -q "$T/rh"; mkdir -p "$T/rh/.git/hooks"; echo "# meu hook" > "$T/rh/.git/hooks/pre-push"
+total=$((total + 1))
+if [ "$(cd "$T/rh" && bash -c "$inst")" = RECUSADO ] && grep -q "meu hook" "$T/rh/.git/hooks/pre-push"; then echo "ok   hook existente preservado"; else echo "FALHA hook existente sobrescrito"; falhas=$((falhas + 1)); fi
+git init -q "$T/rh2"; rm -f "$T/rh2/.git/hooks/pre-push"; git -C "$T/rh2" config core.hooksPath "$T/rh2/meus-hooks"
+total=$((total + 1))
+if [ "$(cd "$T/rh2" && bash -c "$inst")" = INSTALADO ] && [ -f "$T/rh2/meus-hooks/pre-push" ]; then echo "ok   instala em core.hooksPath"; else echo "FALHA core.hooksPath"; falhas=$((falhas + 1)); fi
 total=$((total + 1))
 if [ "$(bash "$CHK" "$T/ok" --proximo)" = 0002 ]; then echo "ok   --proximo"; else echo "FALHA --proximo"; falhas=$((falhas + 1)); fi
 echo; echo "$((total - falhas))/$total cenários ok"; [ $falhas -eq 0 ]

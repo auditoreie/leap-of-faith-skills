@@ -10,6 +10,8 @@
 #   --vencidos  lista ADRs Aceitos com reavaliação vencida e sai
 # ADRs fora do padrão (legado) entram em `<dir>/LEGADO` (um nome de arquivo por linha, # comenta):
 # ficam isentos de campos e status, mas precisam constar no índice e contam na numeração.
+# Campos aceitam comentário HTML de uma linha (<!-- ... -->), ignorado na leitura.
+# `Substitui` é opcional: ausente vale "nenhum" (formato anterior); se presente, é validado.
 # Arquivos `README.md` e `_*.md` (guia, modelo) são ignorados.
 # Somente leitura. Compatível com bash 3.2 (macOS) e Linux; aceita caminhos com espaço.
 export LC_ALL=C
@@ -19,7 +21,7 @@ for a in "$@"; do
     --estrito|--sem-provisorio) estrito=1 ;;
     --proximo) modo=proximo ;;
     --vencidos) modo=vencidos ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     -*) echo "opção desconhecida: $a" >&2; exit 2 ;;
     *) dir=$a ;;
   esac
@@ -30,8 +32,10 @@ legado=""
 [ -f "$dir/LEGADO" ] && legado=$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/[[:space:]]*$//; /^$/d')
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
+semcom() { sed 's/<!--[^>]*-->//g; s/[[:space:]]*$//'; }   # remove comentário HTML de uma linha
 # campo "- **Nome:** valor" -> valor sem espaços nas pontas
-campo() { lf "$1" | awk -v p="- **$2:**" 'index($0,p)==1 { v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }'; }
+campo() { lf "$1" | semcom | awk -v p="- **$2:**" 'index($0,p)==1 { v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit }'; }
+tem_campo() { lf "$1" | grep -q "^- \*\*$2:\*\*"; }
 # corpo de "## Nome" até o próximo "##"
 secao() { lf "$1" | awk -v n="## $2" '$0==n||index($0,n" ")==1 {f=1;next} /^## /{f=0} f'; }
 # data AAAA-MM-DD existente no calendário (bissexto incluso)
@@ -110,11 +114,12 @@ for f in ${files[@]+"${files[@]}"}; do
   fi
   lf "$f" | grep -q '{{' && err "$b" "placeholder {{...}} sem preencher"
 
-  for c in Status Risco Data "Proposto por" "Decidido por" "Data de reavaliação" "Task (ClickUp)" PR Substitui; do
+  for c in Status Risco Data "Proposto por" "Decidido por" "Data de reavaliação" "Task (ClickUp)" PR; do
     vazio "$(campo "$f" "$c")" && err "$b" "campo obrigatório vazio: $c"
   done
   st=$(campo "$f" Status); rk=$(campo "$f" Risco); dp=$(campo "$f" "Decidido por")
-  tk=$(campo "$f" "Task (ClickUp)"); pr=$(campo "$f" PR); sb=$(campo "$f" Substitui)
+  tk=$(campo "$f" "Task (ClickUp)"); pr=$(campo "$f" PR); sb=$(campo "$f" Substitui); sb=${sb:-nenhum}  # ausente = nenhum (formato anterior)
+  if tem_campo "$f" Substitui && vazio "$(campo "$f" Substitui)"; then err "$b" "campo obrigatório vazio: Substitui (use 'nenhum')"; fi
   meu=""; [[ "$b" =~ ^[0-9]{4}- ]] && meu=$((10#${b:0:4}))
   case "$st" in
     Proposto|Aceito|Descontinuado|Rejeitado|"") ;;
@@ -161,7 +166,7 @@ for f in ${files[@]+"${files[@]}"}; do
   sec=$(secao "$f" "Segurança e LGPD")
   for l in "Ameaças e abuso" "Controle de acesso e IDOR" "Isolamento entre clientes (multi-tenant)" \
            "Segredos e credenciais" "Dados pessoais (LGPD)" "Validação de entrada" Logs; do
-    v=$(printf '%s\n' "$sec" | awk -v p="- **$l:**" 'index($0,p)==1{v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit}')
+    v=$(printf '%s\n' "$sec" | semcom | awk -v p="- **$l:**" 'index($0,p)==1{v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit}')
     if vazio "$v"; then err "$b" "Segurança e LGPD: item vazio: $l"
     elif printf '%s' "$v" | grep -qiE '^n(ã|a)o se aplica:?$'; then err "$b" "Segurança e LGPD: '$l' sem motivo após 'não se aplica:'"; fi
   done

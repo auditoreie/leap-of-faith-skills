@@ -53,7 +53,7 @@ Roteie pela intenção ou pelo primeiro argumento. **Faça só o que foi pedido.
 1. Slug: minúsculo, hífen, ≤ 40 caracteres, verbo no infinitivo (`migrar-auth-provider`).
 2. Peça a **URL da task do ClickUp**. Sem task, sugira `/criar-task`; não invente URL.
 3. Leia o índice e até 3 ADRs relacionados (restrições, `[[ADR-XXXX]]`).
-4. Crie `docs/adr/proposto-<slug>.md` de `templates/adr.md`: título `# ADR-????: ...`, `Status: Proposto`, `Substitui: nenhum` (ou `ADR-NNNN`), `Decidido por: pendente`, `PR: pendente`, `Proposto por` = quem pediu, `Data de reavaliação` (sugira +6 meses; pergunte se a decisão for volátil).
+4. Crie `docs/adr/proposto-<slug>.md` de `templates/adr.md`: título `# ADR-????: ...`, `Status: Proposto`, `Substitui: nenhum` (opcional; ausente = nenhum; ou `ADR-NNNN`), `Decidido por: pendente`, `PR: pendente`, `Proposto por` = quem pediu, `Data de reavaliação` (sugira +6 meses; pergunte se a decisão for volátil).
 5. **Risco alto** (dinheiro, autenticação, credencial, dados de vários clientes, schema ou migração, dependência nova de produção): `Risco: alto`; quem aceita é o owner.
 6. Preencha **Segurança e LGPD** item a item, a partir do contexto. Sem dado: pergunte. Não se aplica: escreva `não se aplica: <motivo>`; nunca deixe em branco.
 7. Rode `scripts/check-adr.sh`, informe o caminho e o próximo passo (abrir o PR com o link do ADR). Se usar ADR sem rascunho, parta do contexto da conversa.

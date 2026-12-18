@@ -27,6 +27,11 @@ Voz do time, no presente ou passado, nunca futuro ("vamos…").
 
 Sete itens, todos preenchidos: ameaças e abuso; controle de acesso e IDOR; isolamento entre clientes (multi-tenant); segredos e credenciais; dados pessoais (LGPD); validação de entrada; o que vai para log. "não se aplica: <motivo>" é válido, e o motivo é obrigatório. Em branco ou `{{...}}` o check reprova.
 
+## Campos e compatibilidade
+
+- `Substitui` é **opcional**: ausente vale "nenhum" (ADRs do formato anterior seguem válidos); presente, é validado (`nenhum` ou `ADR-NNNN` existente, sem autorreferência).
+- Os campos aceitam comentário HTML de uma linha (`<!-- ... -->`), ignorado na leitura; ponha orientações em linha própria.
+
 ## Reavaliação
 
 `Data de reavaliação` é obrigatória (padrão: 6 meses; decisão volátil, menos). Na data, `adr due` lista o ADR e `adr review <n>` preenche **Resultado**: a decisão se confirmou? o que mudou? Resultado, reavaliação e o vínculo `Substituído por` são as únicas edições permitidas num ADR Aceito, além do status `Substituído por`/`Descontinuado`.
@@ -39,7 +44,7 @@ Protocolo **obrigatório**, vale com ou sem CI:
 - No merge, **quem mergeia** (o bot de release ou o dev) faz o aceite, **um ADR por vez**: (1) atualiza a branch com o destino; (2) atribui o número definitivo, o próximo livre (`check-adr.sh --proximo`, que conta o legado), 4 dígitos, nunca reutilizado; (3) roda `check-adr.sh --estrito` **na árvore resultante**; (4) só então mergeia. Se o destino recebeu outro ADR depois do passo 1, repete tudo.
 - O modo `--estrito` rejeita provisório, ADR numerado ainda `Proposto` e `Decidido por`/`PR` pendentes; estados históricos válidos (Aceito, Substituído, Descontinuado, Rejeitado) passam.
 - O índice só ganha a linha no aceite, o que evita conflito de merge no `README.md`.
-- Opcional: hook local `templates/pre-push` (estrito ao empurrar para main/master) e, para quem tem Actions, `templates/ci-check-adr.yml` (estrito na main e em PR com o rótulo `adr-pronto`; o checkout de PR já é a árvore mesclada). Ambos são rede de proteção; o protocolo acima é o que impede a colisão.
+- Opcional: hook local `templates/pre-push-adr.sh` (nunca sobrescreve hook existente; instalação em `README.md`) (estrito ao empurrar para main/master) e, para quem tem Actions, `templates/ci-check-adr.yml` (estrito na main e em PR com o rótulo `adr-pronto`; o checkout de PR já é a árvore mesclada). Ambos são rede de proteção; o protocolo acima é o que impede a colisão.
 - A main nunca deve ter `proposto-*.md`.
 
 ## Migração de repositório fora do padrão
@@ -57,7 +62,7 @@ ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; nã
 
 ## CI em qualquer repo
 
-Copie `scripts/check-adr.sh` (e, opcionalmente, `templates/ci-check-adr.yml` e `templates/pre-push`). O script é bash puro (macOS e Linux), só leitura, sem dependências. Aceita caminhos com espaço, arquivos CRLF e ignora `README.md` e `_*.md`. Saída `ERRO <arquivo>: <motivo>` e código 1. Adicione `templates/pr-checklist.md` ao template de PR.
+Copie `scripts/check-adr.sh` (e, opcionalmente, `templates/ci-check-adr.yml` e `templates/pre-push-adr.sh`). O script é bash puro (macOS e Linux), só leitura, sem dependências. Aceita caminhos com espaço, arquivos CRLF e ignora `README.md` e `_*.md`. Saída `ERRO <arquivo>: <motivo>` e código 1. Adicione `templates/pr-checklist.md` ao template de PR.
 
 ## Slugs e rascunhos
 
