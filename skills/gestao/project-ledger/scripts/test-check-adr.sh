@@ -91,7 +91,7 @@ adr "$T/old" 0001-a.md; sed -i.bak '/Substitui:/d' "$T/old/0001-a.md"; rm -f "$T
 espera 0 "formato anterior sem Substitui (normal)" "$T/old"
 espera 0 "formato anterior sem Substitui (estrito)" "$T/old" --estrito
 adr "$T/subv" 0001-a.md "sb="; espera 1 "Substitui presente e vazio" "$T/subv"
-adr "$T/subc" 0001-a.md "sb=nenhum <!-- obs -->"; espera 0 "comentário HTML no valor do campo" "$T/subc"
+adr "$T/subc" 0001-a.md "sb=nenhum   <!-- ou ADR-NNNN; vira \"Substituído por ADR-<este>\" -->"; espera 0 "comentário HTML com > no valor do campo" "$T/subc"
 adr "$T/subx" 0001-a.md sb=ADR-0099; espera 1 "Substitui aponta para ADR inexistente" "$T/subx"
 # N3: instalação do hook não sobrescreve hook existente (trecho do README, em repositório temporário)
 # shellcheck disable=SC2016  # o trecho é executado depois, em outro shell
