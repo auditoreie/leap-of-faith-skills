@@ -64,10 +64,10 @@ Protocolo obrigatório, independente de CI: quem mergeia (dev ou bot de release)
 
 1. Atualize a branch com o destino: `git fetch` e `git merge origin/<destino>` (sem rebase nem force push).
 2. `n=$(scripts/check-adr.sh docs/adr --proximo)`: próximo número livre, contando o legado.
-3. `git mv proposto-<slug>.md <n>-<slug>.md`, título `# ADR-<n>:`.
+3. `git mv docs/adr/proposto-<slug>.md docs/adr/<n>-<slug>.md`, título `# ADR-<n>:`.
 4. `Status: Aceito`; `Decidido por: <aprovador>` (risco alto: `Owner (<nome>)`); `PR` com a URL real. Se substitui outro: `Substitui: ADR-NNNN` aqui e `Status: Substituído por ADR-<n>` no antigo.
 5. Linha no índice, com uma frase que diga a decisão.
-6. **`scripts/check-adr.sh docs/adr --estrito` na árvore atualizada** precisa dar OK antes do merge. Se o destino andou depois do passo 1, repita desde o passo 1.
+6. **`scripts/check-adr.sh docs/adr --estrito` na árvore atualizada** precisa dar OK antes do merge. Isso reduz a chance de número repetido, mas não a elimina: dois PRs podem validar o mesmo número antes de qualquer merge. A duplicação aparece no check estrito na main (CI opcional) ou no próximo aceite; corrija renumerando o ADR que entrou por último (arquivo, título, linha do índice e `Substituído por`/`Substitui` que o citem). Se o destino andou depois do passo 1, repita o aceite: renomeie a partir do nome atual (o número pode mudar), atualize título, linha do índice e o `Substituído por` do ADR antigo, e rode `--estrito` de novo.
 7. Não faça commit sem o usuário pedir.
 
 ## `adr review <n>` e `adr due`
@@ -75,7 +75,7 @@ Protocolo obrigatório, independente de CI: quem mergeia (dev ou bot de release)
 - `adr due`: `scripts/check-adr.sh docs/adr --vencidos` (ordenado por data); mostre arquivo e data.
 - `adr review <n>`: leia só esse ADR. Pergunte: a decisão se confirmou? o que mudou (custo, incidente, escala)? ação: manter, substituir ou descontinuar. Preencha **Resultado** (data, confirmou sim/parcial/não, o que mudou, ação) e:
   - manter: nova `Data de reavaliação`;
-  - substituir: `Status: Substituído por ADR-NNNN` (o novo ADR nasce por `adr new`, com `Substitui: ADR-<este>`);
+  - substituir: o novo ADR nasce por `adr new`, com `Substitui: ADR-<este>`. O ADR antigo só passa a `Status: Substituído por ADR-NNNN` no aceite do novo, quando o número existe; até lá, registre a intenção no Resultado;
   - descontinuar: `Status: Descontinuado`.
   Esses campos e o Resultado são as **únicas edições** permitidas num ADR Aceito.
 

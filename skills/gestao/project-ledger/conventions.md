@@ -53,7 +53,7 @@ Caso real: `hmax-api-hub`, ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, st
 
 1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
 2. Liste o que já existe como legado:
-   `cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO`
+   `(cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO)` (subshell: não troca o diretório do passo seguinte)
 3. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, com o arquivo no link. No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
 4. Para citar um ADR legado, use o nome do arquivo (`003-ttl-logs.md`), não só o número, enquanto houver ambiguidade.
 5. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no api-hub, `0013`).

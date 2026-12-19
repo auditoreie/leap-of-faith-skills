@@ -20,11 +20,13 @@ Quem faz o merge (dev ou bot de release) executa, um ADR por vez, depois da apro
 1. Atualize a branch com o destino: `git fetch` e `git merge origin/<destino>` (sem rebase nem force push).
 2. `bash scripts/check-adr.sh docs/adr --proximo` → número livre, ex.: `0007`.
 3. `git mv docs/adr/proposto-<slug>.md docs/adr/0007-<slug>.md`; título `# ADR-0007: ...`.
-4. `Status: Aceito`, `Decidido por: <nome>` (risco alto: `Owner (<nome>)`), `PR:` com a URL. Se substitui outro ADR, ponha `Substitui: ADR-NNNN` e, no antigo, `Status: Substituído por ADR-0007`.
+4. `Status: Aceito`, `Decidido por: <nome>` (risco alto: `Owner (<nome>)`), `PR:` com a URL. Se substitui outro ADR, ponha `Substitui: ADR-NNNN` e, no antigo, `Status: Substituído por ADR-0007` (só agora, quando o número existe).
 5. Linha no `docs/adr/README.md`: `- [0007 Título](0007-<slug>.md) — uma frase com a decisão`.
 6. `bash scripts/check-adr.sh docs/adr --estrito` precisa dar `OK` **nessa árvore atualizada**. Commit, push e merge.
 
-Se outro ADR entrou no destino depois do passo 1, volte ao passo 1: o número pode ter mudado. Não há como dois aceites ficarem com o mesmo número se cada um só mergeia após o passo 6 na árvore atual.
+Se outro ADR entrou no destino depois do passo 1, repita o aceite: o número pode ter mudado. Renomeie a partir do nome atual (`git mv docs/adr/<n-atual>-<slug>.md docs/adr/<n-novo>-<slug>.md`), atualize o título, a linha do índice e o `Status: Substituído por ADR-<n-novo>` do ADR antigo (se houver) e rode `bash scripts/check-adr.sh docs/adr --estrito` de novo.
+
+O passo 6 reduz a chance de número repetido, mas não a elimina: dois PRs podem validar o mesmo número antes de qualquer merge. A duplicação é detectada pelo check estrito na main (CI opcional) ou pelo próximo aceite. Quando acontecer, renumere o ADR que entrou por último (arquivo, título, índice e referências).
 
 ## Reavaliar
 

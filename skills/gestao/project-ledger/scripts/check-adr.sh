@@ -31,6 +31,8 @@ done
 
 legado=""
 [ -f "$dir/LEGADO" ] && legado=$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/[[:space:]]*$//; /^$/d')
+# índice: link Markdown "(arquivo)" ou "(<arquivo>)" (a forma com <> é a válida para nomes com espaço)
+no_indice() { grep -qF "($1)" "$dir/README.md" 2>/dev/null || grep -qF "(<$1>)" "$dir/README.md" 2>/dev/null; }
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
 # campo "- **Nome:** valor" -> valor sem espaços nas pontas
@@ -96,7 +98,7 @@ done
 for f in ${files[@]+"${files[@]}"}; do
   b=${f##*/}
   if is_legado "$b"; then
-    grep -qF "($b)" "$dir/README.md" 2>/dev/null || err "$b" "legado fora do índice README.md"
+    no_indice "$b" || err "$b" "legado fora do índice README.md"
     continue
   fi
   prov=0
@@ -134,13 +136,16 @@ for f in ${files[@]+"${files[@]}"}; do
     *) err "$b" "status inválido '$st' (use Proposto, Aceito, Substituído por ADR-NNNN, Descontinuado ou Rejeitado)" ;;
   esac
   if [ -n "$sb" ] && [ "$sb" != nenhum ]; then
+    nref=0
     for s in $(printf '%s' "$sb" | tr ',' ' '); do
+      nref=$((nref + 1))
       if ! [[ "$s" =~ ^ADR-[0-9]{3,4}$ ]] || ! printf '%s' "$nums" | awk -F'\t' -v n="$((10#${s#ADR-}))" '$1==n{f=1} END{exit !f}'; then
         err "$b" "Substitui deve ser 'nenhum' ou ADR-NNNN existente (separados por vírgula): '$s'"
       elif [ -n "$meu" ] && [ "$((10#${s#ADR-}))" = "$meu" ]; then
         err "$b" "ADR não pode substituir a si mesmo"
       fi
     done
+    [ $nref -gt 0 ] || err "$b" "Substitui deve ser 'nenhum' ou ao menos um ADR-NNNN existente: '$sb'"
   fi
   [ $prov = 1 ] && [ -n "$st" ] && [ "$st" != Proposto ] && err "$b" "ADR provisório deve estar Proposto"
   case "$rk" in normal|alto|"") ;; *) err "$b" "Risco deve ser normal ou alto" ;; esac
@@ -167,12 +172,13 @@ for f in ${files[@]+"${files[@]}"}; do
   sec=$(secao "$f" "Segurança e LGPD")
   for l in "Ameaças e abuso" "Controle de acesso e IDOR" "Isolamento entre clientes (multi-tenant)" \
            "Segredos e credenciais" "Dados pessoais (LGPD)" "Validação de entrada" Logs; do
+    # LC_ALL=C: grep -i não iguala Ã a ã; normaliza antes de comparar
     v=$(printf '%s\n' "$sec" | awk -v p="- **$l:**" 'index($0,p)==1{v=substr($0,length(p)+1); gsub(/^[ \t]+|[ \t]+$/,"",v); print v; exit}')
     if vazio "$v"; then err "$b" "Segurança e LGPD: item vazio: $l"
-    elif printf '%s' "$v" | grep -qiE '^n(ã|a)o se aplica:?$'; then err "$b" "Segurança e LGPD: '$l' sem motivo após 'não se aplica:'"; fi
+    elif printf '%s' "$v" | sed 's/Ã/ã/g' | grep -qiE '^n(ã|a)o se aplica:?$'; then err "$b" "Segurança e LGPD: '$l' sem motivo após 'não se aplica:'"; fi
   done
 
-  [ $prov = 1 ] || grep -qF "($b)" "$dir/README.md" 2>/dev/null || err "$b" "ausente do índice README.md"
+  [ $prov = 1 ] || no_indice "$b" || err "$b" "ausente do índice README.md"
 done
 
 if [ $erros -eq 0 ]; then

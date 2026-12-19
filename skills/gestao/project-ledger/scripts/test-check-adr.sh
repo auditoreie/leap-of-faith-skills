@@ -69,8 +69,10 @@ adr "$T/own" 0001-a.md rk=alto "dp=Owner (pendente)";  espera 1 "owner pendente 
 adr "$T/own2" 0001-a.md rk=alto "dp=Beltrano";         espera 1 "risco alto sem owner" "$T/own2"
 adr "$T/dup" 0001-a.md; adr "$T/dup" 0001-b.md;        espera 1 "número repetido" "$T/dup"
 adr "$T/sp dir/com espaço" 0001-a.md;                  espera 0 "diretório com espaço" "$T/sp dir/com espaço"
-adr "$T/leg" 0001-a.md; mkdir -p "$T/leg"; printf 'antigo com espaço.md\n' > "$T/leg/LEGADO"; echo 'sem formato' > "$T/leg/antigo com espaço.md"; echo '- [x](antigo com espaço.md)' >> "$T/leg/README.md"
-espera 0 "LEGADO com nome com espaço" "$T/leg"
+adr "$T/leg" 0001-a.md; mkdir -p "$T/leg"; printf 'antigo com espaço.md\n' > "$T/leg/LEGADO"; echo 'sem formato' > "$T/leg/antigo com espaço.md"; echo '- [x](<antigo com espaço.md>)' >> "$T/leg/README.md"
+espera 0 "LEGADO com nome com espaço (índice com <>)" "$T/leg"
+adr "$T/leg2" 0001-a.md; printf 'antigo com espaço.md\n' > "$T/leg2/LEGADO"; echo 'sem formato' > "$T/leg2/antigo com espaço.md"; echo '- [x](antigo com espaço.md)' >> "$T/leg2/README.md"
+espera 0 "LEGADO com nome com espaço (índice sem <>)" "$T/leg2"
 adr "$T/crlf" 0001-a.md; sed -i.bak 's/$/\r/' "$T/crlf/0001-a.md"; rm -f "$T/crlf/0001-a.md.bak"; espera 0 "arquivo CRLF" "$T/crlf"
 adr "$T/under" 0001-a.md; echo x > "$T/under/_modelo.md";  espera 0 "_*.md ignorado" "$T/under"
 # N1: template REAL (placeholders trocados por valores válidos), com o comentário HTML do template intacto
@@ -79,7 +81,7 @@ real() {  # real <dir> <arquivo-template> <nome-final>
   sed -e 's#^\(- \*\*Risco:\*\*\).*#\1 normal#' -e 's#^\(- \*\*Data:\*\*\).*#\1 2026-12-18#' \
       -e 's#^\(- \*\*Proposto por:\*\*\).*#\1 Fulano#' -e 's#^\(- \*\*Data de reavaliação:\*\*\).*#\1 2027-06-18#' \
       -e 's#^\(- \*\*Task (ClickUp):\*\*\).*#\1 https://app.clickup.com/t/abc#' -e 's#^\(- \*\*PR:\*\*\).*#\1 pendente#' \
-      -e 's#{{[^}]*}}#valor#g' -e '1s#.*#\# ADR-????: Título de teste#' "$SKILLDIR/templates/$2" > "$1/$3"
+      -e '/^Preencha todos os itens/!s#{{[^}]*}}#valor#g' -e '1s#.*#\# ADR-????: Título de teste#' "$SKILLDIR/templates/$2" > "$1/$3"
   echo "# Índice" > "$1/README.md"
 }
 SKILLDIR=$(cd .. && pwd)
@@ -95,6 +97,17 @@ adr "$T/subc" 0001-a.md "sb=nenhum   <!-- ou ADR-NNNN; vira \"Substituído por A
 adr "$T/sepc" 0001-a.md; sed -i.bak 's|^## Contexto|<!-- observação em linha separada -->\n## Contexto|' "$T/sepc/0001-a.md"; rm -f "$T/sepc/0001-a.md.bak"; espera 0 "comentário em linha separada é ignorado" "$T/sepc" --estrito
 adr "$T/unc" 0001-a.md rk=alto "dp=Owner (<!-- nota sem fechamento) pendente"; espera 1 "comentário sem fechamento (estrito)" "$T/unc" --estrito
 adr "$T/subx" 0001-a.md sb=ADR-0099; espera 1 "Substitui aponta para ADR inexistente" "$T/subx"
+# Substitui sem referência válida; "NÃO SE APLICA:" sem motivo (maiúsculas acentuadas) em todos os 7 itens
+adr "$T/subm" 0001-a.md "sb=,"; espera 1 "Substitui só com vírgula" "$T/subm"
+adr "$T/subn" 0001-a.md "sb=nenhum"; adr "$T/subn" 0002-b.md sb=ADR-0001,; espera 0 "Substitui com vírgula final e referência válida" "$T/subn"
+for it in "Ameaças e abuso" "Controle de acesso e IDOR" "Isolamento entre clientes (multi-tenant)" "Segredos e credenciais" "Dados pessoais (LGPD)" "Validação de entrada" Logs; do
+  for forma in "NÃO SE APLICA:" "Não se aplica:" "não se aplica:"; do
+    d="$T/na-$RANDOM"; adr "$d" 0001-a.md
+    awk -v p="- **$it:**" -v f="$forma" 'index($0,p)==1{print p " " f; next} {print}' "$d/0001-a.md" > "$d/x" && mv "$d/x" "$d/0001-a.md"
+    espera 1 "'$forma' sem motivo em $it" "$d"
+  done
+done
+adr "$T/nam" 0001-a.md; sed -i.bak 's#^- \*\*Logs:\*\*.*#- **Logs:** NÃO SE APLICA: sem log de dados#' "$T/nam/0001-a.md"; rm -f "$T/nam/0001-a.md.bak"; espera 0 "NÃO SE APLICA com motivo" "$T/nam"
 # N3: instalação do hook não sobrescreve hook existente (trecho do README, em repositório temporário)
 # shellcheck disable=SC2016  # o trecho é executado depois, em outro shell
 inst='H=$(git rev-parse --git-path hooks); if [ -e "$H/pre-push" ]; then echo RECUSADO; else mkdir -p "$H" && printf "#!/usr/bin/env bash\nexec true\n" > "$H/pre-push" && echo INSTALADO; fi'

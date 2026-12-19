@@ -38,7 +38,7 @@
 
 ## Segurança e LGPD
 
-Preencha todos os itens. "não se aplica: <motivo>" vale; deixar em branco ou com `{{...}}` não.
+Preencha todos os itens. "não se aplica: <motivo>" vale; deixar em branco ou com o marcador de preenchimento do modelo não.
 
 - **Ameaças e abuso:** {{quem pode abusar disso e como; limites de taxa, falha segura}}
 - **Controle de acesso e IDOR:** {{quem pode ler/alterar; o ID da URL/payload é checado contra o dono?}}
