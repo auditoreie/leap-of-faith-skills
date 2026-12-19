@@ -1,76 +1,90 @@
-# project-ledger — conventions
+# project-ledger — convenções
 
-Lazy-loaded reference. Do not preload this file. Open it only when:
-- the user asks how the skill works
-- about to deviate from a default and want to confirm the rule
-- generating an ADR and need voice/structure guidance beyond the template
+Lazy-load. Abra só ao migrar, em dúvida de regra ou antes de violar uma convenção.
 
-## ADR voice
+## Voz do ADR
 
-Write ADRs in the voice of the team, not a narrator. Past or present, never future ("we will…"). Decisions are accepted, not proposed.
+Voz do time, no presente ou passado, nunca futuro ("vamos…").
 
-- Title is a **decision in 6-10 words**, not a topic. Bad: "Streaming approach". Good: "Adopt fake client-side streaming for MVP, real SSE later".
-- Status is one of: `Accepted`, `Superseded by ADR-NNNN`, `Deprecated`. New ADRs are always `Accepted` (use `adr new` with `--status` to override, rarely).
-- Context is **why this came up**, in 2-4 sentences. Reference constraints (deadlines, dependencies, prior ADRs). No restatement of the obvious.
-- Decision is **what was chosen and rejected**. Always list the alternatives that were considered and the reason for rejection — that's where the value lives.
-- Consequences are split into positive, negative, follow-ups. Negative is non-negotiable — if you can't name one, the decision wasn't real.
+- **Título:** a decisão em 6 a 10 palavras, não o tema. Ruim: "Abordagem de streaming". Bom: "Adotar streaming simulado no cliente no MVP, SSE depois".
+- **Contexto:** por que a decisão apareceu, em 2 a 4 frases. Sem repetir o óbvio.
+- **Decisão:** o que foi escolhido **e o que foi descartado, com o motivo**. É aqui que mora o valor.
+- **Consequências:** positivas, negativas, próximos passos. Sem negativa nomeada, a decisão não foi real.
 
-## Task voice
+## Status e decisão
 
-Tasks are the writer's working log. First-person plural ("we") is fine. Bullets > prose. Timestamps on every working-log entry: `### 2026-05-25 14:30` style.
+| Status | Significado |
+|---|---|
+| `Proposto` | Nasce no PR. Arquivo `proposto-<slug>.md`, `Decidido por: pendente`. |
+| `Aceito` | Passa a este no merge, com número definitivo e `Decidido por` preenchido. |
+| `Substituído por ADR-NNNN` | Um ADR novo (com `Substitui: ADR-XXXX`) tomou o lugar; o antigo recebe `Status: Substituído por ADR-NNNN`. O check rejeita referência inexistente ou autossubstituição. |
+| `Descontinuado` | A decisão deixou de valer sem substituta. |
+| `Rejeitado` | Foi proposto e o time decidiu não adotar; fica para não repetir a discussão. |
 
-## ID and numbering
+**Risco alto** exige o owner como aprovador, registrado em `Decidido por` (ex.: `Owner (Maria)`): dinheiro, autenticação, credencial, dados de vários clientes, schema ou migração, dependência nova de produção. O script falha se `Risco: alto`, `Aceito` e `Decidido por` sem "owner".
 
-- ADR ids: zero-padded 4 digits, sequential, never reused. `0001`, `0002`, ...
-- Task ids: `YYYY-MM-DD-<slug>`. If two tasks start on the same day with the same slug, suffix with `-2`, `-3`. Rare.
+## Segurança e LGPD (obrigatória)
 
-## Slug rules
+Sete itens, todos preenchidos: ameaças e abuso; controle de acesso e IDOR; isolamento entre clientes (multi-tenant); segredos e credenciais; dados pessoais (LGPD); validação de entrada; o que vai para log. "não se aplica: <motivo>" é válido, e o motivo é obrigatório. Em branco ou `{{...}}` o check reprova.
 
-Lowercase, hyphen-separated, no special chars, ≤ 40 chars. Drop articles ("the", "a"). Use the verb form when possible: `migrate-auth-provider`, not `auth-migration`.
+## Campos e compatibilidade
 
-## Token costs for common ops
+- `Substitui` é **opcional**: ausente vale "nenhum" (ADRs do formato anterior seguem válidos); presente, é validado (`nenhum` ou `ADR-NNNN` existente, sem autorreferência).
+- Comentário HTML (`<!--` ou `-->`) numa linha de campo ou de item de Segurança é **erro** (o check falha fechado); ponha observações em linha separada, que é ignorada.
 
-Use these to plan tool calls:
+## Reavaliação
 
-| Op | Cheap | Avoid |
-|---|---|---|
-| `status` | `ls` + head of index | Reading all ADRs |
-| `task new` | Read index + ≤3 ADRs | Code analysis |
-| `task close` (ADR gen) | Read just the closed task | Re-read code/ADRs |
-| `sync` | Fetch only open tasks | Mirroring closed archive |
+`Data de reavaliação` é obrigatória (padrão: 6 meses; decisão volátil, menos). Na data, `adr due` lista o ADR e `adr review <n>` preenche **Resultado**: a decisão se confirmou? o que mudou? Resultado, reavaliação e o vínculo `Substituído por` são as únicas edições permitidas num ADR Aceito, além do status `Substituído por`/`Descontinuado`.
 
-## When a task spans multiple ADRs
+## Numeração sem colisão
 
-If, while working, the task accumulates more than one distinct decision, prefer to **close and reopen**: close the task with the first decision as ADR, open a new task for the next decision. Avoids tangled ADRs.
+Protocolo **obrigatório**, vale com ou sem CI:
 
-## When an ADR needs revision
+- Dois PRs abertos nunca disputam número: o PR carrega `proposto-<slug>.md` (título `ADR-????`).
+- No merge, **quem mergeia** (o bot de release ou o dev) faz o aceite, **um ADR por vez**: (1) atualiza a branch com o destino; (2) atribui o número definitivo, o próximo livre (`check-adr.sh --proximo`, que conta o legado), 4 dígitos, nunca reutilizado; (3) roda `check-adr.sh --estrito` **na árvore resultante**; (4) só então mergeia. Se o destino recebeu outro ADR depois do passo 1, repete tudo.
+- O modo `--estrito` rejeita provisório, ADR numerado ainda `Proposto` e `Decidido por`/`PR` pendentes; estados históricos válidos (Aceito, Substituído, Descontinuado, Rejeitado) passam.
+- O índice só ganha a linha no aceite, o que evita conflito de merge no `README.md`.
+- Opcional: hook local `templates/pre-push-adr.sh` (instalado só se não existir nenhum pre-push; instalação em `README.md`) (estrito ao empurrar para main/master) e, para quem tem Actions, `templates/ci-check-adr.yml` (estrito na main e em PR com o rótulo `adr-pronto`; o checkout de PR já é a árvore mesclada). Ambos são rede de proteção; o protocolo acima é o que impede a colisão.
+- A main nunca deve ter `proposto-*.md`.
 
-Don't edit accepted ADRs. Write a new one with status `Supersedes ADR-XXXX`, and add a line to the old one: `Superseded by ADR-NNNN`. Keeps history readable.
+## Migração de repositório fora do padrão
 
-## `init` heuristics
+Caso real: `hmax-api-hub`, ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, status em português variado ("Aceita", "Aceita (hotfix)", "Proposta") e campos em formato próprio. Regra: **não renumerar, não reescrever, não mover**. Só registrar.
 
-When inferring stack from a repo, look in this order and stop at first hit:
+1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
+2. Liste o que já existe como legado:
+   `(cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO)` (subshell: não troca o diretório do passo seguinte)
+3. Nome de legado que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna do `LEGADO` (inteiro de 1 a 9999): `adr-007.md 7`. Nome numerado não leva coluna (o número do nome manda). `LEGADO` é validado inteiro antes de qualquer modo, inclusive `--proximo` e `--vencidos`: coluna ausente ou inválida, arquivo repetido ou inexistente é erro, para o próximo número livre contar esse ADR e não o repetir. O arquivo não é renomeado.
+4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, como link Markdown com o nome exato do arquivo (`[t](arquivo.md)` ou, com espaço no nome, `[t](<arquivo antigo.md>)`; texto solto, código e comentário HTML não contam, e comentário HTML no índice é erro). No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
+5. Para citar um ADR legado, use o nome do arquivo (`003-ttl-logs.md`), não só o número, enquanto houver ambiguidade.
+6. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no api-hub, `0013`).
 
-1. `package.json` → Node/TS — check `dependencies` keys to spot frameworks (astro, next, fastify, react).
-2. `pyproject.toml` / `requirements.txt` → Python — note any framework keys.
-3. `go.mod` → Go.
-4. `Cargo.toml` → Rust.
-5. `pom.xml` / `build.gradle` → JVM.
-6. Top-level files only — do not recurse into `src/`.
+ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; não edite o antigo.
 
-Top-level dirs to mention in baseline: `src/`, `app/`, `pages/`, `components/`, `api/`, `lib/`, `tests/`, `docs/`, `scripts/`, `public/`, `frontend/`, `backend/`. Skip `node_modules/`, `dist/`, `.git/`, `.next/`, build outputs.
+## Limites conhecidos
 
-## When to suggest `sync`
+- O índice só aceita `[texto](arquivo.md)` ou `[texto](<arquivo com espaço.md>)` completo na mesma linha, sem `./`, âncora ou título. Comentário HTML no índice é erro em todos os modos (tire o comentário do índice); linhas em bloco de código cercado e trechos entre crases não contam. Tabela e vários links na mesma linha valem.
+- `não se aplica:` exige um motivo com ao menos três letras.
+- Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo.
+- Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
 
-Don't volunteer. Only suggest Notion/ClickUp sync when:
-- user already used it once in this project, or
-- user mentions Notion/ClickUp/board/kanban in the same turn.
+## CI em qualquer repo
 
-The default is local-only.
+Copie `scripts/check-adr.sh` (e, opcionalmente, `templates/ci-check-adr.yml` e `templates/pre-push-adr.sh`). O script é bash puro (macOS e Linux), só leitura, sem dependências. Aceita caminhos com espaço, arquivos CRLF e ignora `README.md` e `_*.md`. Saída `ERRO <arquivo>: <motivo>` e código 1. Adicione `templates/pr-checklist.md` ao template de PR.
 
-## Failure modes to avoid
+## Slugs e rascunhos
 
-- **Loading the whole repo to write a baseline ADR.** Baseline is a surface map. If you find yourself reading source files in `src/**`, stop — you're over-investing.
-- **Mirroring closed tasks to Notion by default.** Open only.
-- **Auto-running `task new` because the user mentioned work.** Wait for an explicit ask or strong signal.
-- **Generating ADRs without a follow-up suggestion when consequences imply more work.** Always close the loop.
+- Slug: minúsculo, hífen, ≤ 40 caracteres, sem artigos, verbo no infinitivo quando possível.
+- Rascunho local: `AAAA-MM-DD-<slug>` (sufixo `-2` se repetir no dia). Só apoio pessoal; o ClickUp manda.
+- Várias decisões no mesmo trabalho: um ADR por decisão.
+
+## Heurísticas do `init`
+
+Stack, na ordem, parando no primeiro acerto: `package.json`, `pyproject.toml`/`requirements.txt`, `go.mod`, `Cargo.toml`, `pom.xml`/`build.gradle`. Só o topo; não recurse em `src/`. Pastas a citar: `src/ app/ pages/ components/ api/ lib/ tests/ docs/ scripts/ public/ frontend/ backend/`. Ignore `node_modules/ dist/ .git/ .next/`.
+
+## Erros a evitar
+
+- Ler o repo inteiro para escrever o baseline: ele é um mapa de superfície.
+- Aceitar ADR sem Segurança e LGPD "porque é só refactor": escreva `não se aplica: <motivo>`.
+- Rodar `adr new` só porque o usuário falou de trabalho; espere pedido ou sinal forte.
+- Gerar ADR sem sugerir próximos passos quando as consequências implicam mais trabalho.

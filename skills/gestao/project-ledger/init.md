@@ -1,81 +1,66 @@
-# project-ledger — `init` flow
+# project-ledger — fluxo `init`
 
-Loaded on demand by `SKILL.md` only when running `init`.
+Carregado sob demanda pelo `SKILL.md` apenas no `init`.
 
-**Goal:** the user finishes the first run with concrete insights they did not have before — not just folder structure. Boring init = wasted skill.
+**Objetivo:** o usuário termina com achados concretos que não tinha, não só a lista de pastas.
+**Orçamento:** ≤ 8 leituras baratas, sem mergulho em `src/**`, sem sub-agentes, < 10K tokens.
 
-**Budget:** ≤ 8 cheap reads, no deep-dive into `src/**`, no sub-agents. Total target < 10K tokens.
+## Passos
 
-### Steps
+1. Confirme que o cwd é um repositório git; se não for, pergunte antes de agir.
+2. Crie `docs/adr/` e `docs/adr/README.md` (só cabeçalho e a lista do índice, sem comentário HTML: o check reprova; o passo a passo fica em `_como-adicionar.md`) se faltarem. **Instale no repo consumidor** (confirme com o usuário; não sobrescreva o que existir): `scripts/check-adr.sh` (chmod +x), `docs/adr/_como-adicionar.md` (de `templates/como-adicionar.md`), `docs/adr/_modelo.md` (de `templates/adr.md`) e o trecho de `templates/pr-checklist.md` acrescentado a `.github/pull_request_template.md` (crie se faltar). Ofereça, como opcionais, `templates/pre-push-adr.sh` → `scripts/pre-push-adr.sh`, chamado por um hook em `$(git rev-parse --git-path hooks)/pre-push` **somente se não existir nenhum pre-push** (se existir, não instale nem componhe: informe que o controle obrigatório é o protocolo de aceite com `check-adr.sh --estrito` na árvore final, e que o time pode chamar `scripts/pre-push-adr.sh` pelo gerenciador de hooks que usa; veja `README.md` da skill) e `templates/ci-check-adr.yml` → `.github/workflows/check-adr.yml` (só com Actions). Todos os caminhos citados nesses arquivos valem no repo consumidor. Rascunhos locais (`.claude/tasks/`) só se ele pedir; nesse caso garanta `.claude/` no `.gitignore`.
+3. **Varredura de superfície** (teto de 8 leituras rasas):
+   - manifesto: `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` (o primeiro que existir);
+   - `README.md` (as ~100 primeiras linhas) e `.gitignore`;
+   - `ls` do topo e `ls` de um nível de `src/`, `app/` ou `lib/`;
+   - `ls .github/workflows/` (ou `.circleci/`, `.gitlab-ci.yml`);
+   - config da stack só se óbvia: `astro.config.*`, `next.config.*`, `vite.config.*`, `tsconfig.json` (só `strict`).
+4. **Smell tests** sobre o que já foi lido, sem novas leituras (tabela abaixo).
+5. Se já existir ADR (de qualquer numeração), **não gere baseline**: ofereça `adr migrate` e proponha um ADR para o que mudou. Senão, gere `docs/adr/proposto-baseline.md` de `templates/adr-0001-baseline.md`, preenchendo com honestidade. Peça a URL da task do ClickUp; ele recebe o número `0001` no aceite.
+6. Não crie tasks de acompanhamento: liste como **sugestões** na saída.
+7. Não faça commit.
 
-1. Confirm cwd is a git repo. If not, ask the user before doing anything.
-2. Ensure `.claude/` is in `.gitignore`. Add if missing.
-3. Create `docs/adr/`, `docs/adr/README.md` (header only), `.claude/tasks/open/`, `.claude/tasks/closed/` if missing.
-4. **Surface scan** (cap at 8 reads, all shallow):
-   - Manifests: `package.json` / `pyproject.toml` / `go.mod` / `Cargo.toml` — pick the first that exists.
-   - `README.md` (head, first ~100 lines).
-   - `.gitignore` (already needed for step 2).
-   - Top-level `ls`.
-   - One-level `ls` of `src/`, `app/`, or `lib/` — whichever exists. Do NOT recurse.
-   - `.github/workflows/` ls (or `.circleci/`, `.gitlab-ci.yml`).
-   - Stack-specific config (only if obviously present): `astro.config.*`, `next.config.*`, `vite.config.*`, `drizzle.config.*`, `tsconfig.json` (just check `strict`).
-5. **Run smell tests** on what was already read — no extra reads. See "Smell tests" below.
-6. **If `docs/adr/0001-baseline.md` already exists, do not regenerate it** (ADRs are append-only): skip to the final output and propose a new ADR for what changed. Otherwise **generate `docs/adr/0001-baseline.md`** from `templates/adr-0001-baseline.md`. Fill the sections honestly:
-   - Project purpose — from README.
-   - Stack — concrete versions, not generic labels.
-   - Top-level layout.
-   - **Capabilities** — what the surface shows the repo can do. Conservative.
-   - **Implicit decisions worth ratifying** — choices visible in config that aren't written down (deploy target, ORM, SSR mode, multi-locale). Each gets a "proposed follow-up ADR" line.
-   - **Detected gaps / opportunities** — from smell tests. Each maps to a candidate task slug.
-7. Update `docs/adr/README.md` index (only if the entry is not there yet) with `- [0001 Baseline](0001-baseline.md) — {{one-line summary}}`.
-8. Do not auto-create follow-up tasks. List them as **suggestions** in the final output.
-9. **Final output** — value-dense, scannable. Use this shape:
+## Saída
 
-   ```
-   project-ledger initialized
+```
+project-ledger iniciado
 
-   Created:
-   • docs/adr/0001-baseline.md
-   • docs/adr/README.md
-   • .claude/tasks/{open,closed}/
-   • .gitignore: added .claude/   (or "already present")
+Criado:
+• docs/adr/proposto-baseline.md   (vira 0001 no aceite)
+• docs/adr/README.md
+• scripts/check-adr.sh, docs/adr/_como-adicionar.md, _modelo.md, checklist no template de PR
+• hook/CI opcionais              (ou "não solicitado")
 
-   Detected N things worth knowing:
-   • [implicit decision] {short rule} — propose new ADR?
-   • [gap]              {what's missing} — suggested task: {slug}
-   • [opportunity]      {what could be wired up cheaply}
-   • ...
+N achados:
+• [decisão implícita] {regra curta} — propor ADR?
+• [lacuna]            {o que falta} — task sugerida: {slug}
+• [oportunidade]      {o que dá para ligar barato}
 
-   Next:
-   1. Review docs/adr/0001-baseline.md (≈ 2 min read)
-   2. Decide which implicit decisions to ratify (`adr new <slug>`)
-   3. Open tasks for the gaps that matter (`task new <slug>`)
-   ```
+Próximos passos:
+1. Revisar o baseline (~2 min)
+2. Decidir quais decisões implícitas ratificar (`adr new <slug>`)
+3. Abrir tasks no ClickUp para as lacunas relevantes (/criar-task)
+```
 
-10. Do not stage or commit.
+## Smell tests
 
-### Smell tests (no extra reads — operate only on data already in context)
-
-Add each finding to the "Detected gaps / opportunities" section of ADR-0001 and to the final output. If a test has no signal, skip silently.
-
-| Test | Signal | Finding tag |
+| Teste | Sinal | Tag |
 |---|---|---|
-| Multiple lockfiles | 2+ of `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lockb` | `[gap]` Mixed lockfiles — `standardize-pkg-mgr` |
-| No CI workflow | `.github/workflows/` empty/absent (and no `.circleci/`, `.gitlab-ci.yml`) | `[gap]` No CI detected — `bootstrap-ci` |
-| Test runner without script | dep on `vitest`/`jest`/`mocha`/`pytest`/`playwright` but no `test` script | `[opportunity]` Runner installed, no `test` script — `wire-up-tests` |
-| Env not documented | dep that loads `.env` (dotenv/framework) but no `.env.example` | `[gap]` `.env.example` missing — `document-env-vars` |
-| Linter absent | no `eslint`/`biome`/`ruff`/`golangci-lint` and no `lint` script | `[opportunity]` No linter wired — `add-linter` |
-| TS without strict | `tsconfig.json` present and `strict: false`/missing | `[opportunity]` TS not strict — `tighten-tsconfig` |
-| SSR adapter | Astro/Next has `output: 'server'`/`'standalone'` + adapter | `[implicit decision]` Deploy locked to {{adapter}} — propose ADR |
-| ORM in deps | `drizzle-orm`/`prisma`/`typeorm`/`mongoose` present | `[implicit decision]` Persistence via {{orm}} — propose ADR |
-| AI/LLM SDK in deps | `@anthropic-ai/sdk`/`openai`/`@langchain/*`/`@google/genai` present | `[implicit decision]` LLM strategy — propose ADR |
-| Multi-locale visible | `src/locales/` or `src/i18n/` with 2+ files | `[implicit decision]` Multi-locale setup — propose ADR |
+| Vários lockfiles | 2+ entre `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lockb` | `[lacuna]` padronizar gerenciador de pacotes |
+| Sem CI | `.github/workflows/` ausente ou vazio (e sem `.circleci/`, `.gitlab-ci.yml`) | `[lacuna]` CI inexistente |
+| Runner sem script | dep de `vitest`/`jest`/`mocha`/`pytest`/`playwright` sem script `test` | `[oportunidade]` ligar os testes |
+| Env sem doc | dep que carrega `.env` e sem `.env.example` | `[lacuna]` documentar variáveis (só verifique a existência do `.env.example`; nunca leia `.env`) |
+| Sem linter | sem `eslint`/`biome`/`ruff`/`golangci-lint` e sem script `lint` | `[oportunidade]` adicionar linter |
+| TS sem strict | `tsconfig.json` com `strict` falso ou ausente | `[oportunidade]` apertar o tsconfig |
+| SSR com adapter | Astro/Next com `output: 'server'`/`'standalone'` + adapter | `[decisão implícita]` deploy preso ao adapter |
+| ORM nas deps | `drizzle-orm`/`prisma`/`typeorm`/`mongoose` | `[decisão implícita]` persistência via {{orm}} |
+| SDK de LLM | `@anthropic-ai/sdk`/`openai`/`@langchain/*`/`@google/genai` | `[decisão implícita]` estratégia de LLM |
+| Multi-idioma | `src/locales/` ou `src/i18n/` com 2+ arquivos | `[decisão implícita]` setup de idiomas |
 
-Each is a 1-line judgment from data already in context. If running a smell test requires a new read, skip it — budget matters more than completeness.
+Se um teste exigir nova leitura, pule: o orçamento vale mais que a completude.
 
-### Anti-bloat rules for init
+## Anti-inchaço
 
-- Do **not** read any file under `src/**` beyond a single top-level `ls`.
-- Do **not** infer module architecture from filenames — that belongs to a later task, not baseline.
-- Do **not** open more than 2 config files. Stop at the most relevant for the detected stack.
-- Do **not** generate more than 5 smell findings in the output. If more exist, list the top 5 and put the rest as a brief note inside the ADR.
+- Não leia nada em `src/**` além do `ls` de um nível.
+- Não infira arquitetura de módulos pelos nomes de arquivo: fica para uma task futura.
+- Abra no máximo 2 arquivos de config; pare no mais relevante para a stack.
