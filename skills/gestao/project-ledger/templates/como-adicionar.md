@@ -31,7 +31,7 @@ O passo 6 reduz a chance de número repetido, mas não a elimina: dois PRs podem
 ## Reavaliar
 
 - `bash scripts/check-adr.sh docs/adr --vencidos` lista ADRs Aceitos com reavaliação vencida.
-- Preencha **Resultado**: data, a decisão se confirmou (sim/parcial/não), o que mudou, ação. Manter: nova `Data de reavaliação`. Substituir: `Status: Substituído por ADR-NNNN`. Descontinuar: `Status: Descontinuado`.
+- Preencha **Resultado**: data, a decisão se confirmou (sim/parcial/não), o que mudou, ação. Manter: nova `Data de reavaliação`. Substituir: registre a intenção no Resultado; o ADR antigo só passa a `Status: Substituído por ADR-NNNN` no aceite do novo, quando o número existe. Descontinuar: `Status: Descontinuado`.
 - Fora isso, ADR Aceito não se edita.
 
 ## Status
@@ -40,4 +40,6 @@ O passo 6 reduz a chance de número repetido, mas não a elimina: dois PRs podem
 
 ## ADRs antigos fora do padrão
 
-Não renumere. Liste os arquivos antigos em `docs/adr/LEGADO` (um nome por linha) e garanta que todos estão no índice.
+Não renumere. Liste os arquivos antigos em `docs/adr/LEGADO` (um nome por linha) e garanta que todos estão no índice, como link Markdown com o nome exato (`[título](arquivo.md)`; com espaço no nome, `[título](<arquivo antigo.md>)`).
+
+Nome que não começa por `NNN-` (ex.: `adr-007.md`) precisa do número numa segunda coluna, para contar na numeração: `adr-007.md 7`. Sem a coluna o check dá erro (e `--proximo` falha), porque senão o próximo número poderia repetir o do legado.

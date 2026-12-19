@@ -81,7 +81,7 @@ Protocolo obrigatório, independente de CI: quem mergeia (dev ou bot de release)
 
 ## `adr migrate`
 
-Leia `conventions.md` (seção Migração). Resumo: não renumere nem reescreva nada; liste os arquivos existentes em `docs/adr/LEGADO`, garanta que todos estão no índice e rode o check.
+Leia `conventions.md` (seção Migração). Resumo: não renumere nem reescreva nada; liste os arquivos existentes em `docs/adr/LEGADO` (nome sem `NNN-` leva o número na segunda coluna: `adr-007.md 7`), garanta que todos estão no índice e rode o check.
 
 ## Rascunho local (opcional)
 
