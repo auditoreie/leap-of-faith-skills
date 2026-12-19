@@ -143,7 +143,7 @@ idx "$T/i6" 'Texto solto (<0001-a.md>)';                  espera 1 "texto solto 
 idx "$T/i7" 'Texto solto (0001-a.md)';                    espera 1 "texto solto" "$T/i7" --estrito
 idx "$T/i8" '[outro](prefix(0001-a.md).bak)';             espera 1 "destino com prefixo e sufixo" "$T/i8" --estrito
 idx "$T/i9" '[outro](0001-a.md.bak) [x](x0001-a.md)';     espera 1 "sufixo/prefixo colados" "$T/i9" --estrito
-idx "$T/i10" '<!-- nota --> - [a](0001-a.md) <!-- outra -->'; espera 0 "comentário ao lado de entrada válida" "$T/i10" --estrito
+
 adr "$T/il" 0001-a.md; echo 'sem formato' > "$T/il/antigo.md"; printf 'antigo.md 5\n' > "$T/il/LEGADO"
 printf '%s\n' '- [a](0001-a.md)' '<!-- [x](antigo.md) -->' > "$T/il/README.md"; espera 1 "legado só em comentário no índice" "$T/il" --estrito
 printf '%s\n' '- [a](0001-a.md)' 'Texto (antigo.md)' > "$T/il/README.md"; espera 1 "legado em texto solto no índice" "$T/il"
@@ -167,6 +167,68 @@ total=$((total + 1)); if [ "$(bash "$CHK" "$T/l2" --proximo)" = 0008 ]; then ech
 lg "$T/l3" 'adr-007.md 7' adr-007.md; adr "$T/l3" 0007-c.md; espera 1 "ADR 0007 duplicando legado numerado" "$T/l3" --estrito
 lg "$T/l4" '003-nome.md' 003-nome.md;     espera 0 "legado do tipo 003-nome.md" "$T/l4" --estrito
 lg "$T/l5" 'sem prefixo.md   12  # nota' 'sem prefixo.md'; espera 0 "legado com espaço, coluna e comentário" "$T/l5"
+# --- rodada 7: regras estreitas, recusa o que não reconhece ---
+saida() {  # saida <trecho> <dir> [flags]: o check falha (1) e a saída contém o trecho
+  local t=$1 d=$2; shift 2; bash "$CHK" "$d" "$@" > "$T/out" 2>&1; local rc=$?
+  [ "$rc" = 1 ] && grep -qF -- "$t" "$T/out"
+}
+espera_msg() {  # espera_msg <trecho> <descrição> <dir> [flags]
+  local t=$1 desc=$2; shift 2; assere "$desc" saida "$t" "$@"
+}
+# índice: comentário HTML é erro em todos os modos (inclusive entre crases) e o índice pede para tirá-lo
+idx "$T/c1" '<!-- nota --> - [a](0001-a.md)';             espera_msg "comentário HTML" "comentário HTML no índice (estrito)" "$T/c1" --estrito
+espera_msg "tire o comentário" "comentário HTML no índice (normal)" "$T/c1"
+assere "comentário HTML no índice (--proximo)" saida "comentário HTML" "$T/c1" --proximo
+assere "comentário HTML no índice (--vencidos)" saida "comentário HTML" "$T/c1" --vencidos
+# shellcheck disable=SC2016  # crases literais na fixture de índice
+idx "$T/c2" '`<!--`
+
+[a](0001-a.md)';                                           espera_msg "comentário HTML" "<!-- entre crases antes de link válido" "$T/c2" --estrito
+# índice: só link completo; fora de código
+idx "$T/k1" 'Texto ](0001-a.md)';                         espera 1 "']( arquivo)' sem abertura de rótulo" "$T/k1" --estrito
+# shellcheck disable=SC2016  # crases literais na fixture de índice
+idx "$T/k2" 'veja `[a](0001-a.md)` aqui';                 espera 1 "link só dentro de crases" "$T/k2" --estrito
+idx "$T/k3" '```
+[a](0001-a.md)
+```';                                                      espera 1 "link só dentro de bloco cercado (crases triplas)" "$T/k3" --estrito
+idx "$T/k4" '~~~
+[a](0001-a.md)
+~~~';                                                      espera 1 "link só dentro de bloco cercado (til triplo)" "$T/k4" --estrito
+idx "$T/k5" '```
+exemplo
+```
+- [a](0001-a.md) — x';                                     espera 0 "link depois de bloco cercado" "$T/k5" --estrito
+# shellcheck disable=SC2016  # crases literais na fixture de índice
+idx "$T/k6" '`código` e [a](0001-a.md)';                  espera 0 "link na mesma linha de código inline" "$T/k6" --estrito
+idx "$T/k7" '| ADR | Título |
+|---|---|
+| [0001](0001-a.md) | x |';                              espera 0 "índice em tabela" "$T/k7" --estrito
+idx "$T/k8" '[x](outro.md) e [a](<0001-a.md>) e [b](0001-a.md)'; espera 0 "dois links na mesma linha" "$T/k8" --estrito
+idx "$T/k9" '[a](./0001-a.md)';                           espera 1 "destino com ./ não é aceito" "$T/k9" --estrito
+idx "$T/k10" '[a](0001-a.md#x) [b](0001-a.md "t")';       espera 1 "âncora e título não são aceitos" "$T/k10" --estrito
+# LEGADO validado antes de qualquer modo
+lgm() {  # lgm <dir> <linha(s) do LEGADO> <arquivos legados...>: 0001, 0006 e os legados
+  local d=$1 l=$2; shift 2; adr "$d" 0001-a.md; adr "$d" 0006-f.md
+  for a in "$@"; do echo 'sem formato' > "$d/$a"; echo "- [x](<$a>)" >> "$d/README.md"; done
+  printf '%b\n' "$l" > "$d/LEGADO"
+}
+lgm "$T/g1" '007-antigo.md 6' 007-antigo.md
+for m in --estrito --proximo --vencidos; do espera_msg "remova a coluna" "coluna conflitante com o nome ($m)" "$T/g1" "$m"; done
+lgm "$T/g2" 'adr-007.md 7\nadr-007.md 12' adr-007.md
+for m in --estrito --proximo --vencidos; do espera_msg "mais de uma vez" "coluna repetida ($m)" "$T/g2" "$m"; done
+lgm "$T/g2b" 'adr-007.md 7\nadr-007.md' adr-007.md; espera_msg "mais de uma vez" "arquivo repetido sem coluna" "$T/g2b" --proximo
+for v in 0 10000 "$(printf '7%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21)" -1 abc 1.5; do
+  lgm "$T/g3" "old.md $v" old.md
+  for m in --estrito --proximo --vencidos; do assere "coluna '$v' ($m)" saida "ERRO LEGADO" "$T/g3" "$m"; done
+done
+lgm "$T/g4" 'old.md 7\nfantasma.md 8' old.md; espera_msg "não existe" "linha sem arquivo existente" "$T/g4" --proximo
+lgm "$T/g4b" 'old.md 9999' old.md; espera 0 "coluna 9999 (limite)" "$T/g4b" --estrito
+lgm "$T/g4c" 'old.md 0007' old.md; espera 0 "coluna com zeros à esquerda" "$T/g4c" --estrito
+total=$((total + 1)); if [ "$(bash "$CHK" "$T/g4c" --proximo)" = 0008 ]; then echo "ok   --proximo com coluna 0007"; else echo "FALHA --proximo com coluna 0007"; falhas=$((falhas + 1)); fi
+lgm "$T/g5" 'adr-a.md 7\nadr-b.md 7' adr-a.md adr-b.md; espera 0 "dois legados com o mesmo número (histórico)" "$T/g5" --estrito
+lgm "$T/g6" '003-nome.md' 003-nome.md;                    espera 0 "legado 003-nome.md" "$T/g6" --estrito
+lgm "$T/g7" 'adr-007.md 7' adr-007.md;                    espera 0 "legado adr-007.md 7" "$T/g7" --estrito
+lgm "$T/g8" '1abc.md' 1abc.md;                            espera_msg "NNN-" "nome começa por dígitos sem NNN-" "$T/g8" --proximo
 # N3: instalação do hook não sobrescreve hook existente (trecho do README, em repositório temporário)
 # shellcheck disable=SC2016  # o trecho é executado depois, em outro shell
 inst='H=$(git rev-parse --git-path hooks); if [ -e "$H/pre-push" ]; then echo RECUSADO; else mkdir -p "$H" && printf "#!/usr/bin/env bash\nexec true\n" > "$H/pre-push" && echo INSTALADO; fi'

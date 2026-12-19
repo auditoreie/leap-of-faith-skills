@@ -10,9 +10,10 @@
 #   --vencidos  lista ADRs Aceitos com reavaliação vencida e sai
 # ADRs fora do padrão (legado) entram em `<dir>/LEGADO` (um nome de arquivo por linha, # comenta):
 # ficam isentos de campos e status, mas precisam constar no índice e contam na numeração.
-# Nome que não começa por `NNN-` exige o número numa segunda coluna: `adr-007.md 7`.
-# Índice: o arquivo precisa ser o destino exato de um link Markdown, `](arquivo)` ou `](<arquivo>)`;
-# comentário HTML do README é ignorado.
+# Nome que não começa por dígitos exige o número numa segunda coluna (`adr-007.md 7`, de 1 a 9999);
+# nome numerado não aceita coluna; arquivo repetido, inexistente ou linha malformada é erro.
+# Índice (README.md): comentário HTML é erro; bloco de código cercado e trechos entre crases não
+# contam; só vale link completo na linha, `[texto](arquivo)` ou `[texto](<arquivo>)`, destino literal.
 # Comentário HTML (<!-- ou -->) em linha de campo ou de item de Segurança é ERRO (falha fechado);
 # observações vão em linha separada, que é ignorada.
 # `Substitui` é opcional: ausente vale "nenhum" (formato anterior); se presente, é validado.
@@ -25,39 +26,70 @@ for a in "$@"; do
     --estrito|--sem-provisorio) estrito=1 ;;
     --proximo) modo=proximo ;;
     --vencidos) modo=vencidos ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^export/{/^export/!p;}' "$0"; exit 0 ;;
     -*) echo "opção desconhecida: $a" >&2; exit 2 ;;
     *) dir=$a ;;
   esac
 done
 [ -d "$dir" ] || { echo "diretório não encontrado: $dir" >&2; exit 2; }
 
-legado=""; leg_nums=""   # legado: nomes; leg_nums: linhas "numero<TAB>arquivo" (segunda coluna opcional)
+# LEGADO: um arquivo por linha (# comenta). Nome que não começa por dígitos leva o número numa segunda
+# coluna (`adr-007.md 7`, inteiro de 1 a 9999); nome numerado não aceita coluna. Validado antes de
+# qualquer modo; qualquer linha fora desse formato é erro (falha fechado).
+legado=""; leg_nums=""   # legado: nomes; leg_nums: linhas "numero<TAB>arquivo"
+erro_leg() { echo "ERRO LEGADO: '$1': $2" >&2; leg_erro=1; }
+leg_erro=0
 if [ -f "$dir/LEGADO" ]; then
   re_col='^(.*\.md)[[:space:]]+([0-9]+)$'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    if [[ "$l" =~ $re_col ]]; then
-      legado="$legado${BASH_REMATCH[1]}
-"; leg_nums="$leg_nums$((10#${BASH_REMATCH[2]}))	${BASH_REMATCH[1]}
+    col=""; nome=$l
+    if [[ "$l" =~ \.md$ ]]; then :
+    elif [[ "$l" =~ $re_col ]]; then nome=${BASH_REMATCH[1]}; col=${BASH_REMATCH[2]}
+    else erro_leg "$l" "linha inválida (use 'arquivo.md' ou 'arquivo.md N', N de 1 a 9999)"; continue; fi
+    case "$nome" in */*) erro_leg "$l" "nome com '/': liste só o nome do arquivo"; continue ;; esac
+    [ -f "$dir/$nome" ] || { erro_leg "$l" "arquivo não existe em $dir"; continue; }
+    if printf '%s' "$legado" | grep -qxF -- "$nome"; then erro_leg "$l" "arquivo listado mais de uma vez"; continue; fi
+    if [[ "$nome" =~ ^[0-9] ]]; then
+      [ -z "$col" ] || { erro_leg "$l" "o nome já começa pelo número; remova a coluna"; continue; }
+      [[ "$nome" =~ ^[0-9]+- ]] || { erro_leg "$l" "nome começa por dígitos mas não por NNN-; não há como numerar"; continue; }
+    else
+      [ -n "$col" ] || { erro_leg "$l" "nome não começa por NNN-: acrescente o número, ex.: '$nome 7'"; continue; }
+      c=${col#"${col%%[!0]*}"}
+      if [ -z "$c" ] || [ ${#c} -gt 4 ]; then erro_leg "$l" "número deve ser inteiro de 1 a 9999"; continue; fi
+      leg_nums="$leg_nums$c	$nome
 "
-    else legado="$legado$l
-"; fi
+    fi
+    legado="$legado$nome
+"
   done <<EOT
-$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/[[:space:]]*$//; /^$/d')
+$(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d')
 EOT
 fi
-# índice: README sem comentários HTML (inclusive de várias linhas); o arquivo só conta como destino
-# exato de link Markdown, "](arquivo)" ou "](<arquivo>)" (a forma com <> serve a nomes com espaço)
+[ $leg_erro = 0 ] || exit 1
+# índice: sem comentário HTML (erro em todos os modos). Não conta linha em bloco de código cercado
+# nem trecho entre crases. O arquivo só conta como destino literal de um link completo na mesma
+# linha, `[texto](arquivo)` ou `[texto](<arquivo>)`.
+if [ -f "$dir/README.md" ] && grep -qF '<!--' "$dir/README.md"; then
+  echo "ERRO README.md: comentário HTML (<!--) não é permitido no índice; tire o comentário do índice" >&2; exit 1
+fi
 indice=""
 [ -f "$dir/README.md" ] && indice=$(tr -d '\r' < "$dir/README.md" | awk '{
-  line=$0; out=""
-  while (1) {
-    if (inc) { p=index(line,"-->"); if (!p) { line=""; break } line=substr(line,p+3); inc=0 }
-    else { p=index(line,"<!--"); if (!p) { out=out line; line=""; break } out=out substr(line,1,p-1) " "; line=substr(line,p+4); inc=1 }
-  }
-  print out }')
-no_indice() { printf '%s\n' "$indice" | grep -qF -- "]($1)" || printf '%s\n' "$indice" | grep -qF -- "](<$1>)"; }
+  t=$0; sub(/^ +/,"",t)
+  if (length($0)-length(t) <= 3 && (substr(t,1,3)=="```" || substr(t,1,3)=="~~~")) {
+    c=substr(t,1,1); if (!f) { f=1; fc=c } else if (c==fc) f=0
+    next }
+  if (f) next
+  n=split($0, p, "`"); o=""; for (i=1; i<=n; i+=2) o=o p[i] " "
+  print o }')
+no_indice() {
+  printf '%s\n' "$indice" | N=$1 awk 'BEGIN{n=ENVIRON["N"]}
+    { for (k=1; k<=2; k++) { alvo = (k==1) ? "](" n ")" : "](<" n ">)"; r=$0; off=0
+        while ((p=index(r,alvo))>0) { pos=off+p
+          if (pos>1 && index(substr($0,1,pos-1),"[")>0 && substr($0,pos-1,1)!="[") { ok=1; exit }
+          off=pos; r=substr($0,pos+1) } } }
+    END{exit !ok}'
+}
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
 # campo "- **Nome:** valor" -> valor sem espaços nas pontas
@@ -83,26 +115,16 @@ for f in "$dir"/*.md; do
 done
 
 nums=""   # linhas "numero<TAB>arquivo"
-leg_sem=""  # legado sem número (nem prefixo NNN- nem segunda coluna em LEGADO)
 for f in ${files[@]+"${files[@]}"}; do
   b=${f##*/}
   n=""
   is_legado "$b" && n=$(printf '%s' "$leg_nums" | awk -F'\t' -v b="$b" '$2==b{print $1; exit}')
   [ -n "$n" ] || n=$(printf '%s' "$b" | sed -n 's/^\([0-9][0-9]*\)-.*/\1/p')
-  if [ -n "$n" ]; then nums="$nums$((10#$n))	$b
+  [ -n "$n" ] && nums="$nums$((10#$n))	$b
 "
-  elif is_legado "$b"; then leg_sem="$leg_sem$b
-"; fi
 done
-msg_leg() { echo "legado sem número: acrescente o número em LEGADO, ex.: '$1 7' (nome não começa por NNN-)"; }
 
 if [ "$modo" = proximo ]; then
-  if [ -n "$leg_sem" ]; then
-    while IFS= read -r b; do [ -n "$b" ] && { echo "ERRO $b: $(msg_leg "$b")" >&2; }; done <<EOT
-$leg_sem
-EOT
-    exit 1
-  fi
   max=$(printf '%s' "$nums" | awk -F'\t' 'NF && $1>m { m=$1 } END{print m+0}')
   printf '%04d\n' $((max + 1)); exit 0
 fi
@@ -153,7 +175,6 @@ done
 for f in ${files[@]+"${files[@]}"}; do
   b=${f##*/}
   if is_legado "$b"; then
-    printf '%s' "$leg_sem" | grep -qxF -- "$b" && err "$b" "$(msg_leg "$b")"
     no_indice "$b" || err "$b" "legado fora do índice README.md"
     continue
   fi

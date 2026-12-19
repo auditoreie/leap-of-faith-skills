@@ -54,12 +54,19 @@ Caso real: `hmax-api-hub`, ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, st
 1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
 2. Liste o que já existe como legado:
    `(cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO)` (subshell: não troca o diretório do passo seguinte)
-3. Nome de legado que não começa por `NNN-` (ex.: `adr-007.md`) precisa do número numa segunda coluna do `LEGADO`: `adr-007.md 7`. Sem ela o check dá erro e `--proximo` falha, para que o próximo número livre conte esse ADR e não o repita. O arquivo não é renomeado.
-4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, como link Markdown com o nome exato do arquivo (`[t](arquivo.md)` ou, com espaço no nome, `[t](<arquivo antigo.md>)`; texto solto e comentário HTML não contam). No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
+3. Nome de legado que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna do `LEGADO` (inteiro de 1 a 9999): `adr-007.md 7`. Nome numerado não leva coluna (o número do nome manda). `LEGADO` é validado inteiro antes de qualquer modo, inclusive `--proximo` e `--vencidos`: coluna ausente ou inválida, arquivo repetido ou inexistente é erro, para o próximo número livre contar esse ADR e não o repetir. O arquivo não é renomeado.
+4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, como link Markdown com o nome exato do arquivo (`[t](arquivo.md)` ou, com espaço no nome, `[t](<arquivo antigo.md>)`; texto solto, código e comentário HTML não contam, e comentário HTML no índice é erro). No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
 5. Para citar um ADR legado, use o nome do arquivo (`003-ttl-logs.md`), não só o número, enquanto houver ambiguidade.
 6. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no api-hub, `0013`).
 
 ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; não edite o antigo.
+
+## Limites conhecidos
+
+- O índice só aceita `[texto](arquivo.md)` ou `[texto](<arquivo com espaço.md>)` completo na mesma linha, sem `./`, âncora ou título. Comentário HTML no índice é erro em todos os modos (tire o comentário do índice); linhas em bloco de código cercado e trechos entre crases não contam. Tabela e vários links na mesma linha valem.
+- `não se aplica:` exige um motivo com ao menos três letras.
+- Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo.
+- Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
 
 ## CI em qualquer repo
 

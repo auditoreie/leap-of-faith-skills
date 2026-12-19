@@ -8,7 +8,7 @@ ADR = registro curto de uma decisão de engenharia, versionado em `docs/adr/`. A
 
 1. Garanta a task no ClickUp e copie a URL.
 2. Copie `docs/adr/_modelo.md` para `docs/adr/proposto-<slug>.md` (slug em minúsculas com hífen, ex.: `trocar-fila-de-eventos`).
-3. Preencha tudo, sem `{{...}}` e **sem comentário HTML (`<!--`) nas linhas de campo ou de Segurança** (o check reprova; observações vão em linha separada): título `# ADR-????: ...`, `Status: Proposto`, `Risco`, `Proposto por`, `Data de reavaliação` (em geral +6 meses), `Substitui` (`nenhum` ou `ADR-NNNN`), URL da task, `Decidido por: pendente`, `PR: pendente`.
+3. Preencha tudo, sem `{{...}}` e **sem comentário HTML nas linhas de campo ou de Segurança** (o marcador de abertura de comentário; o check reprova; observações vão em linha separada): título `# ADR-????: ...`, `Status: Proposto`, `Risco`, `Proposto por`, `Data de reavaliação` (em geral +6 meses), `Substitui` (`nenhum` ou `ADR-NNNN`), URL da task, `Decidido por: pendente`, `PR: pendente`.
 4. Preencha **Segurança e LGPD**: os 7 itens. Não se aplica? `não se aplica: <motivo>`. Em branco, o check reprova.
 5. Abra o PR, marque o checklist do template de PR e ponha a URL do PR no campo `PR`.
 6. Valide: `bash scripts/check-adr.sh` (da raiz do repo).
@@ -42,4 +42,12 @@ O passo 6 reduz a chance de número repetido, mas não a elimina: dois PRs podem
 
 Não renumere. Liste os arquivos antigos em `docs/adr/LEGADO` (um nome por linha) e garanta que todos estão no índice, como link Markdown com o nome exato (`[título](arquivo.md)`; com espaço no nome, `[título](<arquivo antigo.md>)`).
 
-Nome que não começa por `NNN-` (ex.: `adr-007.md`) precisa do número numa segunda coluna, para contar na numeração: `adr-007.md 7`. Sem a coluna o check dá erro (e `--proximo` falha), porque senão o próximo número poderia repetir o do legado.
+Nome que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna (inteiro de 1 a 9999), para contar na numeração: `adr-007.md 7`. Nome já numerado (`003-nome.md`) não leva coluna. `LEGADO` é validado antes de qualquer modo (inclusive `--proximo`): linha malformada, arquivo inexistente ou repetido, ou coluna ausente é erro, para que o próximo número não repita o do legado.
+
+## Limites conhecidos
+
+- O índice (`docs/adr/README.md`) não pode conter comentário HTML (o check dá erro em todos os modos; tire o comentário do índice). Só vale link completo na mesma linha, `[texto](arquivo.md)` ou `[texto](<arquivo com espaço.md>)`, sem `./`, âncora ou título; linhas em bloco de código cercado e trechos entre crases não contam.
+- `não se aplica:` exige um motivo com ao menos três letras (`não se aplica: UI` reprova; `não se aplica: só UI` passa).
+- Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo. O mesmo arquivo repetido em `LEGADO`, coluna fora de 1 a 9999 ou coluna em nome já numerado são erro.
+- Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
+
