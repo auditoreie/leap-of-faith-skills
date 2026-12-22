@@ -133,8 +133,8 @@ não foi conserto. Vale para falha confirmada de qualquer severidade, já na rod
 
 - **Trecho:** a menor faixa de linhas que produz o resultado errado; a causa, não quem a chama.
 - **Lista:** `git log -s --format='%h %s' -L<início>,<fim>:<arquivo> origin/<base>..HEAD`.
-- **Conserto:** mexeu ali porque o resultado já saía errado; veja o diff, não o prefixo do commit.
-  Função nova, documentação, formatação e renomeação saem, e a review diz quais e por quê.
+- **Conserto:** mexeu ali porque o resultado já saía errado, mesmo criando função para isso; veja o
+  diff, não o prefixo. Recurso novo, documentação, formatação e renomeação saem; a review diz quais.
 
 Com dois ou mais, o suspeito é a premissa. O trecho recebe um único 🔴: a frase que os consertos
 assumiam, como testá-la e redesenho ou corte de escopo. Os outros achados seguem normais. Sem
