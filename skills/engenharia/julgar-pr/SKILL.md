@@ -1,18 +1,6 @@
 ---
 name: julgar-pr
-description: >-
-  Revisa um pull request com régua de evidência e publica, só quando autorizado, uma única review
-  consolidada no GitHub com comentários inline. Roda o gate determinístico do próprio repo primeiro,
-  passa o diff por um scanner de bypass (supressão de lint/tipo, teste pulado, `as any`, TLS
-  desligado, catch vazio), obtém os achados pelo `/code-review` (fork multi-agente na classe crítica,
-  um agente leve na rotina), verifica as afirmações da descrição do PR, exige `arquivo:linha`, URL
-  oficial ou comando de reprodução em todo blocker e só aceita texto que passe no gate de ruído
-  (`scripts/review_gate.py`). Rodada 2 em diante só confere resolução e blocker novo, com teto de 3
-  rodadas. Use quando o usuário disser "julgar o PR", "julgue esse PR", "/julgar-pr 123",
-  "/julgar-pr 123 publicar", "review com veredito", "revisa e posta no GitHub", "judge this PR".
-  NÃO use para análise de diff só no terminal sem veredito (isso é /review ou /code-review direto),
-  para corrigir CI, para escrever o fix, para responder comentários de review, nem para revisar
-  documento ou ADR.
+description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julgar o PR", "/julgar-pr 123 [publicar]", "review com veredito", "revisa e posta no GitHub", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
 ---
 
 # julgar-pr
@@ -139,6 +127,18 @@ Rodada 1 é a review inteira: nada fica guardado para depois. Rodada N ≥ 2 faz
 recusado-aceito; senão, rebata uma vez com evidência nova e pare. Na rodada 3 todo achado aberto
 vira fix, issue combinada ou escalada fora da thread. Aprove assim que o PR melhorar a saúde do
 código; 🟡 aberto nunca segura APPROVE.
+
+**Dois consertos no mesmo trecho: não peça o terceiro.** O git lista quem mexeu ali; você tira o que
+não foi conserto. Vale para falha confirmada de qualquer severidade, já na rodada 2:
+
+- **Trecho:** a menor faixa de linhas que produz o resultado errado; a causa, não quem a chama.
+- **Lista:** `git log -s --format='%h %s' -L<início>,<fim>:<arquivo> origin/<base>..HEAD`.
+- **Conserto:** mexeu ali porque o resultado já saía errado, mesmo criando função para isso; veja o
+  diff, não o prefixo. Recurso novo, documentação, formatação e renomeação saem; a review diz quais.
+
+Com dois ou mais, o suspeito é a premissa. O trecho recebe um único 🔴: a frase que os consertos
+assumiam, como testá-la e redesenho ou corte de escopo. Os outros achados seguem normais. Sem
+acordo, decide o dono do PR.
 
 ## Output
 

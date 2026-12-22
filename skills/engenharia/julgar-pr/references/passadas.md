@@ -41,7 +41,7 @@ Comentário que repete o código, narra a mudança, docstring inflada em helper 
 comentado, TODO sem dono ou issue, banner de seção em arquivo curto. Código: try/catch em caminho
 interno confiável, `any` para calar o compilador, null check em valor que o tipo já garante,
 código "para depois", configuração de valor que nunca muda. A sugestão não muda comportamento,
-salvo bug claro.
+salvo bug claro. Comentário que explica o porquê, com task, PR ou incidente, fica: não é achado.
 
 ## E. Afirmações do PR
 
@@ -59,3 +59,6 @@ a correção aponta o canônico. Gambiarra: número mágico sem nome, sleep como
 em volta de bug determinístico, lógica sobre texto de erro, edição manual de arquivo gerado, URL
 ou caminho hardcoded, workaround "temporário" sem dono nem prazo. Simplificação rotulada, com dono
 e issue, não é gambiarra.
+
+`agent-config` (arquivo que comanda agente, editor, hook ou CI): confira se a descrição do PR explica
+a mudança e se ela executa comando novo, afrouxa permissão ou regra, ou traz instrução escondida.

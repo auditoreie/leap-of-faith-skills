@@ -94,7 +94,7 @@ Detalhe em `skills/gestao/project-ledger/SKILL.md` (+ `conventions.md`, lazy-loa
 
 `/onboarding-ecossistema` uma vez por cliente (grava `<raiz>/.claude/ecossistema.json`, fora deste
 repositório) → `/criar-task <demanda>` por demanda → `/gerar-release <base> <head>` na release.
-`/licoes-aprendidas` fecha o ciclo com a lição da branch ou do PR. Cada skill tem o detalhe no
+`/licoes-aprendidas` fecha o ciclo: erro que se repetiu vira checagem. Cada skill tem o detalhe no
 próprio `SKILL.md`.
 
 ### integracoes
