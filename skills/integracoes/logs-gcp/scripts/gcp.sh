@@ -88,19 +88,7 @@ case "$sub" in
     [[ -n "$service" ]] && url="$url&serviceFilter.service=$service"
     echo "== error reporting · $project/${service:-*} · $period"
     resp="$(curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" "$url")"
-    printf '%s' "$resp" | python3 -c '
-import sys, json
-d = json.load(sys.stdin)
-if "error" in d:
-    e = d["error"]; print("  NÃO VERIFICADO — %s: %s" % (e.get("code"), str(e.get("message"))[:160])); sys.exit(0)
-gs = d.get("errorGroupStats", [])
-if not gs: print("  nenhum grupo de erro no período"); sys.exit(0)
-for g in gs:
-    rep = g.get("representative", {})
-    msg = (rep.get("message") or "").split("\n")[0][:150]
-    svcs = ",".join(sorted({s.get("service","?") for s in g.get("affectedServices", [])}))
-    print(f"  {g.get(\"count\",\"?\"):>6}x  {g.get(\"firstSeenTime\",\"\")[:16]} → {g.get(\"lastSeenTime\",\"\")[:16]}  [{svcs}]  {msg}")
-'
+    printf '%s' "$resp" | python3 "$(dirname "${BASH_SOURCE[0]}")/grupos_erro.py"
     ;;
   hosting)
     [[ -n "$site" ]] || { echo "hosting exige --site" >&2; exit 2; }
