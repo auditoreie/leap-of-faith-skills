@@ -1,6 +1,6 @@
 # Checklist de segurança
 
-Régua da skill `checklist-seguranca`. Cada item: o controle, como verificar (com a evidência esperada) e a fonte. Fonte "Regra aprendida dd/mm/aaaa" = item nascido de incidente, descrito na seção **Regras aprendidas** da `SKILL.md`. URLs e versões das fontes em `references/fontes.md`.
+Régua da skill `/checklist`. Cada item: o controle, como verificar (com a evidência esperada) e a fonte. Fonte "Regra aprendida dd/mm/aaaa" = item nascido de incidente, descrito na seção **Regras aprendidas** da `SKILL.md`. URLs e versões das fontes em `references/fontes.md`.
 
 Siglas das fontes: **ASVS** = OWASP ASVS 5.0.0 (citar como `v5.0.0-<capítulo>.<seção>.<req>`); **APIn:2023** = OWASP API Security Top 10 2023; **Ann:2025** = OWASP Top 10:2025; **CS** = OWASP Cheat Sheet; **CRS** = OWASP Core Rule Set.
 

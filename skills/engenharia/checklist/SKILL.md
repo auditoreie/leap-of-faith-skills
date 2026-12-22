@@ -1,11 +1,13 @@
 ---
-name: checklist-seguranca
-description: Aplica uma checklist de segurança incremental a um ou mais sistemas (API, front, serviço de borda) e devolve a matriz item × sistema com OK, FALTA, PARCIAL, N/A ou NV, cada célula com evidência (arquivo:linha, teste, log ou configuração de produção) e as lacunas priorizadas em crítica, alta e média. A checklist é agrupada por camada (borda/WAF, autenticação e sessão, autorização e escopo, dados e respostas, segredos, entrada e validação, logs e alertas, deploy e infraestrutura), cita OWASP ASVS 5.0, OWASP API Security Top 10 2023, OWASP Top 10:2025, cheat sheets da OWASP, OWASP CRS e a documentação do WAF, e cresce com regras aprendidas em incidentes. Use quando o usuário disser "checklist de segurança", "auditar a segurança deste sistema", "rodar a checklist nos repositórios", "o que falta de segurança", "matriz de cobertura de segurança", "security checklist", "/checklist-seguranca <repos ou sistemas>", ou depois de um incidente para acrescentar uma regra nova. NÃO use para relatar um ataque (isso é /relatorio-seguranca), para revisar um PR com veredito (isso é /julgar-pr), para varredura automática de vulnerabilidades no código (isso é o plugin de segurança ou /security-review) nem para corrigir a lacuna (isso vira task e PR próprios).
+name: checklist
+description: Use para passar a checklist de segurança num sistema (API, front, borda). Devolve a matriz com evidência e as lacunas por gravidade, com base na OWASP e nos nossos incidentes. Gatilhos "checklist de segurança", "audita a segurança deste sistema", "o que falta de segurança", "matriz de segurança", "security checklist". NÃO use para revisar diff (/security-review) nem ataque em curso (/incidente).
 ---
 
-# checklist-seguranca
+# checklist
 
 Mede um sistema contra uma checklist fixa e versionada, sem mudar nada. A checklist mora em `checklist.md`; esta página diz como aplicá-la, como provar cada célula e como a checklist cresce.
+
+**Também aciona com:** `/checklist <repos ou sistemas>`, "rodar a checklist nos repositórios", "matriz de cobertura de segurança" e, depois de um incidente, para acrescentar uma regra nova. **Não é para:** revisar PR com veredito (/juiz), varredura automática de vulnerabilidades (plugin de segurança) nem corrigir a lacuna (vira task e PR próprios).
 
 **Alvo:** `$ARGUMENTS` — sistemas a auditar (`api-pagamentos web-painel`), caminhos de repositório, ou `regra <descrição do incidente>` para só acrescentar uma regra aprendida. Vazio → pergunte quais sistemas e onde está o código que está em produção.
 
