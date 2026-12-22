@@ -82,7 +82,7 @@ Orquestra **decisões de engenharia** como ADRs versionados em `docs/adr/`. A ta
 de verdade do trabalho; o ADR linka a task e o PR. Ciclo: `Proposto` no PR → `Aceito` no merge (risco
 alto: aceito pelo owner), com seção Segurança e LGPD e data de reavaliação.
 
-- `/project-ledger init` — bootstrap: cria `docs/adr/`, instala `scripts/check-adr.sh`, o guia manual,
+- `/adr init` — bootstrap: cria `docs/adr/`, instala `scripts/check-adr.sh`, o guia manual,
   o modelo e o checklist de PR no repositório, e gera o baseline provisório
 - `adr new <slug>` — registra uma decisão (arquivo provisório `proposto-<slug>.md`)
 - `adr accept <slug>` — no merge: número definitivo, `Aceito`, índice e check estrito
@@ -91,7 +91,7 @@ alto: aceito pelo owner), com seção Segurança e LGPD e data de reavaliação.
 - `status` — últimos ADRs e vencidos
 - `task new/update/close` e `sync clickup` — opcionais (rascunho local); não fazem parte do fluxo básico
 
-Quem não usa Claude Code segue `skills/gestao/project-ledger/templates/como-adicionar.md`.
+Quem não usa Claude Code segue `skills/gestao/adr/templates/como-adicionar.md`.
 
 Detalhe em `skills/gestao/adr/SKILL.md` (+ `conventions.md`, lazy-load).
 
@@ -120,7 +120,7 @@ Graph, upload resumable, verificação de HMAC).
 2. `claude`
 3. `/adr init`
 4. Revise o `docs/adr/proposto-baseline.md` gerado (vira `0001` no aceite)
-5. Siga trabalhando — `/project-ledger adr new <slug>` quando houver uma decisão digna de registro
+5. Siga trabalhando — `/adr adr new <slug>` quando houver uma decisão digna de registro
 
 ## Customização local
 

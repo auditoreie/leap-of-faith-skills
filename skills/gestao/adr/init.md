@@ -23,7 +23,7 @@ Carregado sob demanda pelo `SKILL.md` apenas no `init`.
 ## Saída
 
 ```
-project-ledger iniciado
+/adr iniciado
 
 Criado:
 • docs/adr/proposto-baseline.md   (vira 0001 no aceite)
@@ -39,7 +39,7 @@ N achados:
 Próximos passos:
 1. Revisar o baseline (~2 min)
 2. Decidir quais decisões implícitas ratificar (`adr new <slug>`)
-3. Abrir tasks no ClickUp para as lacunas relevantes (/criar-task)
+3. Abrir tasks no ClickUp para as lacunas relevantes (/task)
 ```
 
 ## Smell tests

@@ -58,7 +58,7 @@ Adotar este mapa de superfície como ponto de partida e ratificar ou revisar, po
 - Os smell tests são heurísticas e geram falsos positivos.
 
 **Próximos passos:**
-- Um por item de "decisões implícitas" e "lacunas" (via `adr new` e `/criar-task`).
+- Um por item de "decisões implícitas" e "lacunas" (via `adr new` e `/task`).
 
 ## Segurança e LGPD
 

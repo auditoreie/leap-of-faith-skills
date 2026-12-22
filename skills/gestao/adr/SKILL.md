@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Use para registrar decisão técnica como ADR ou abrir e fechar task local. Versiona os ADRs no git, mantém o trabalho ativo em tasks fora dele e sincroniza com Notion ou ClickUp. Gatilhos "registra como ADR", "registrar decisão", "gerar ADR", "fechar task". NÃO use para ADR de hotel (diária média), edição pontual sem decisão nem criar task no ClickUp (isso é /task).
+description: Use para registrar, aceitar ou reavaliar decisão técnica como ADR no git. Cobra task do ClickUp, seção Segurança e LGPD, autoria e data de reavaliação, e valida numeração e campos no CI. Gatilhos "registra como ADR", "registrar decisão", "novo ADR", "aceitar ADR", "ADRs vencidos", "migrar ADRs". NÃO use para ADR de hotel (diária média), edição sem decisão nem criar task no ClickUp (isso é /task).
 ---
 
 # adr
@@ -8,6 +8,8 @@ description: Use para registrar decisão técnica como ADR ou abrir e fechar tas
 Livro de decisões do repositório: **ADRs** em `docs/adr/`, versionados, com história estável. A task do ClickUp é a fonte de verdade do trabalho; o ADR linka a task e o PR. Rascunhos locais em `.claude/tasks/` são opcionais e nunca substituem o ClickUp.
 
 Objetivo: (a) entender o projeto lendo ADRs; (b) implementar sem contrariar decisões anteriores.
+
+**Também aciona com:** "abrir task local", "reavaliar ADR", "bootstrap do ledger", "status das decisões", `/adr init`. **Não é para:** edição de código que não representa decisão.
 
 ## Subcomandos
 
@@ -51,7 +53,7 @@ Roteie pela intenção ou pelo primeiro argumento. **Faça só o que foi pedido.
 ## `adr new <slug>`
 
 1. Slug: minúsculo, hífen, ≤ 40 caracteres, verbo no infinitivo (`migrar-auth-provider`).
-2. Peça a **URL da task do ClickUp**. Sem task, sugira `/criar-task`; não invente URL.
+2. Peça a **URL da task do ClickUp**. Sem task, sugira `/task`; não invente URL.
 3. Leia o índice e até 3 ADRs relacionados (restrições, `[[ADR-XXXX]]`).
 4. Crie `docs/adr/proposto-<slug>.md` de `templates/adr.md`: título `# ADR-????: ...`, `Status: Proposto`, `Substitui: nenhum` (opcional; ausente = nenhum; ou `ADR-NNNN`), `Decidido por: pendente`, `PR: pendente`, `Proposto por` = quem pediu, `Data de reavaliação` (sugira +6 meses; pergunte se a decisão for volátil).
 5. **Risco alto** (dinheiro, autenticação, credencial, dados de vários clientes, schema ou migração, dependência nova de produção): `Risco: alto`; quem aceita é o owner.

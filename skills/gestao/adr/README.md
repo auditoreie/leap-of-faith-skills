@@ -1,4 +1,4 @@
-# project-ledger — para quem não usa Claude Code
+# adr — para quem não usa Claude Code
 
 O guia passo a passo (criar, aceitar, reavaliar) está em `templates/como-adicionar.md`; no repositório consumidor ele fica em `docs/adr/_como-adicionar.md`. Instalação à mão, a partir da raiz do repo consumidor:
 
