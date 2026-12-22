@@ -14,6 +14,9 @@ set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SELF_DIR="skills/engenharia/validar-skill"
+# O que passar disso o Claude Code pode cortar na lista de skills:
+# https://code.claude.com/docs/en/skills.md#skill-descriptions-are-cut-short
+DESC_MAX=400
 
 blocks=0
 warns=0
@@ -25,6 +28,82 @@ grn()  { printf '\033[32m%s\033[0m\n' "$1"; }
 
 block() { red   "  ⛔ $1"; blocks=$((blocks + 1)); }
 warn()  { yell  "  ⚠️  $1"; warns=$((warns + 1)); }
+
+# --- descrição ---------------------------------------------------------------
+
+# Valor de um campo do frontmatter (stdin = SKILL.md), em uma linha só.
+# Entende valor simples, entre aspas, em bloco (>- |) e continuado nas linhas seguintes.
+fm_field() {
+  awk -v key="$1" '
+    { sub(/\r$/, "") }
+    NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
+    /^---[ \t]*$/ { exit }
+    on && /^([ \t]|$)/ {
+      line = $0; gsub(/^[ \t]+|[ \t]+$/, "", line)
+      if (line != "") v = (v == "" ? line : v " " line)
+      next
+    }
+    on { exit }
+    index($0, key ":") == 1 {
+      v = substr($0, length(key) + 2); gsub(/^[ \t]+|[ \t]+$/, "", v)
+      if (v ~ /^[>|][0-9+-]*$/) v = ""
+      on = 1
+    }
+    END {
+      if (v ~ /^".*"$/) { v = substr(v, 2, length(v) - 2); gsub(/\\"/, "\"", v) }
+      else if (v ~ /^\047.*\047$/) { v = substr(v, 2, length(v) - 2); gsub(/\047\047/, "\047", v) }
+      printf "%s", v
+    }
+  '
+}
+
+# Conta caracteres, não bytes: descarta os bytes de continuação do UTF-8.
+char_count() { printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '; }
+
+# Refs contra as quais uma descrição conta como "já existia": a main e o ponto
+# onde a branch saiu dela (a main pode ter mudado a descrição depois).
+base_refs() {
+  local ref
+  for ref in origin/main main origin/master master; do
+    git rev-parse --verify -q "$ref" >/dev/null 2>&1 || continue
+    printf '%s\n' "$ref"
+    git merge-base HEAD "$ref" 2>/dev/null
+    return
+  done
+}
+
+unchanged_in_base() {
+  local f="$1" desc="$2" extra="$3" ref old
+  for ref in $(base_refs); do
+    old="$(git show "$ref:$f" 2>/dev/null)" || continue
+    [[ "$(printf '%s\n' "$old" | fm_field description)" == "$desc" ]] || continue
+    [[ "$(printf '%s\n' "$old" | fm_field when_to_use)" == "$extra" ]] && return 0
+  done
+  return 1
+}
+
+check_description() {
+  local f="$1" desc extra len problems=""
+  desc="$(fm_field description < "$f")"
+  [[ -z "$desc" ]] && return   # ausência já é reportada pela checagem de frontmatter
+  extra="$(fm_field when_to_use < "$f")"
+  len=$(( $(char_count "$desc") + $(char_count "$extra") ))
+
+  [[ "$len" -gt "$DESC_MAX" ]] && problems="passa do limite; "
+  [[ "$desc" == "Use "* ]] || problems="${problems}não começa com 'Use '; "
+  [[ "$desc$extra" == *"NÃO use"* ]] || problems="${problems}não traz 'NÃO use'; "
+  [[ -z "$problems" ]] && return
+
+  local msg="$f — descrição com $len caracteres (limite $DESC_MAX): ${problems%; }.
+      Forma esperada: Use <quando|para|antes de|ao> <situação>. <O que faz, em uma frase>. <Gatilhos literais>. NÃO use para <vizinha> (isso é /<skill>).
+      Os primeiros 60 caracteres dizem a situação; gatilhos e detalhes que não couberem vão pro corpo."
+  if unchanged_in_base "$f" "$desc" "$extra"; then
+    warn "$msg
+      (descrição igual à da base: ressalva. Ao alterá-la, vira bloqueio.)"
+  else
+    block "$msg"
+  fi
+}
 
 # --- alvo -------------------------------------------------------------------
 
@@ -48,8 +127,13 @@ else
   files="$(git diff --name-only "$base...HEAD" 2>/dev/null; git diff --name-only; git ls-files --others --exclude-standard)"
 fi
 
-# normaliza: únicos, existentes, fora do .git
-files="$(printf '%s\n' "$files" | sed '/^$/d' | sort -u | while IFS= read -r f; do [[ -f "$f" ]] && printf '%s\n' "$f"; done)"
+# normaliza: existentes, únicos e relativos à raiz (o pre-commit passa caminho absoluto)
+root="$(pwd -P)"
+files="$(printf '%s\n' "$files" | sed '/^$/d' | while IFS= read -r f; do
+  [[ -f "$f" ]] || continue
+  abs="$(cd "$(dirname "$f")" && pwd -P)/$(basename "$f")"
+  printf '%s\n' "${abs#"$root"/}"
+done | sort -u)"
 
 if [[ -z "$files" ]]; then
   grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
@@ -172,6 +256,7 @@ while IFS= read -r f; do
   [[ "$lines" -gt 150 ]] && warn "$f — $lines linhas (> 150). Mova detalhe pra arquivo lazy-load."
   grep -qi 'token discipline' "$f" || warn "$f — não declara 'Token discipline'."
   grep -qiE 'safe-?mode' "$f"      || warn "$f — não declara 'Safe-mode'."
+  check_description "$f"
 done <<< "$files"
 
 # --- 6. padrões prejudiciais -----------------------------------------------

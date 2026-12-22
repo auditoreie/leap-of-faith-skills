@@ -1,6 +1,6 @@
 ---
 name: consultar-docs
-description: Consulta documentação atualizada e versionada de uma biblioteca via Context7 CLI (`npx ctx7`) antes de responder de memória — resolve o ID da lib (com tabela pré-resolvida para NestJS, Prisma e as demais libs do ecossistema), busca a doc na versão instalada no repo e cita o trecho, avisando quando a resposta vier de conhecimento de treino em vez da doc. Use quando o usuário disser "como faz X no NestJS 11", "isso mudou no Prisma 5?", "qual a API atual do Angular pra Y", "consulta a doc", "/consultar-docs <lib> <pergunta>", "check the docs". NÃO use para documentação interna do repo (ADRs, docs/ — leia direto) nem para plataformas externas com skill própria (WhatsApp: meta-waba; GCP: logs-gcp).
+description: Use antes de afirmar como funciona a API de uma biblioteca. Consulta via Context7 a documentação da versão instalada no repo e cita o trecho. Gatilhos "como faz X no NestJS", "isso mudou no Prisma 5?", "consulta a doc". NÃO use para docs do próprio repo, WhatsApp (isso é /meta-waba) nem GCP (/logs-gcp).
 ---
 
 # consultar-docs
@@ -8,6 +8,8 @@ description: Consulta documentação atualizada e versionada de uma biblioteca v
 O modelo lembra a API de ontem; o repo roda a versão de hoje. Antes de afirmar como uma lib funciona, olhe a doc da **versão instalada**. A resposta diz de onde veio: doc consultada ou memória.
 
 **Argumento:** `$ARGUMENTS` — `<lib> <pergunta específica>`. Ex.: `/consultar-docs Prisma "filtro isSet para campo ausente no MongoDB"`. Sem pergunta específica, pare e peça: pergunta vaga ("hooks", "auth") devolve doc genérica.
+
+**Também aciona com:** "qual a API atual do Angular pra Y", "check the docs", `/consultar-docs <lib> <pergunta>`. **Não é para:** documentação interna do repo (ADRs, `docs/`, leia direto) nem plataforma com skill própria.
 
 ## Token discipline
 

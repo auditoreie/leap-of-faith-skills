@@ -1,11 +1,11 @@
 ---
 name: revezar-agentes
-description: Mantém o trabalho andando e paralelo quando o limite de uso de um agente acaba — escolhe agente, conta e modelo pelo peso da tarefa (Claude em várias contas, Codex, Grok, cursor-agent, agy, e um degrau pago por token), passa o bastão pelo ai-memory em vez do histórico, troca de conta por menu (`revezar`) sem variável de ambiente à mão, despacha workers pelo Orca ou em worktrees próprias com ficha de prefixo fixo e relatório em schema, mantém o registro de contas e horários de reset para não deixar a cota acabar, e aplica os gates (worktree sem segredo, sem push/deploy, no máximo 2 testes por vez na máquina). Use quando o usuário disser "acabou o limite", "bati no limite", "troca de agente", "troca de conta", "continua no codex", "passa pro grok", "reveza", "paraleliza isso", "distribui entre os agentes", "quanto de cota sobrou", "/revezar-agentes [status|bastão|<agente|conta>|despachar <tarefa>]", "hit the limit", "switch agent". NÃO use para subagentes da própria sessão (isso é /desmond) nem para a mecânica de supervisão de workers do Orca, que esta skill chama (isso é orchestration).
+description: Use quando a cota acabar ou para dividir trabalho entre agentes. Reveza entre Claude, Codex, Grok e outros, passa o bastão, troca de conta e paraleliza. Gatilhos "acabou o limite", "continua no codex", "troca de conta", "quanto de cota sobrou". NÃO use para subagentes da própria sessão (isso é /desmond ou /despachar-dev).
 ---
 
 # revezar-agentes
 
-Paralelismo e controle mesmo quando os tokens acabam. Três camadas, cada uma com um dono:
+Paralelismo e controle mesmo quando os tokens acabam. **Também aciona com:** "bati no limite", "troca de agente", "passa pro grok", "reveza", "paraleliza isso", "distribui entre os agentes", "hit the limit", "switch agent". **Não é para:** supervisão de workers do Orca (isso é orchestration). Três camadas, cada uma com um dono:
 
 | Camada | Ferramenta | Responsável por |
 |---|---|---|

@@ -1,6 +1,6 @@
 ---
 name: migracao-segura-prisma-mongo
-description: Planeja e conduz mudança de schema e de dados em Prisma sobre MongoDB de forma segura — classifica a mudança (só-schema ou dados+schema), aplica expand/contract (campo nasce opcional → dual-write atrás de toggle → backfill idempotente com dry-run → apertar → remover depois), ordena deploy × db push × backfill, exige backup e verificação por contagem, e entrega o plano pronto para as seções "schema" e "Rollout" do PR. Use quando o usuário disser "mudar o schema.prisma", "campo obrigatório novo", "renomear campo", "índice único", "backfill", "db push em produção", "migração de dados no Mongo", "/migracao-segura-prisma-mongo <mudança>". NÃO use para bancos relacionais com Prisma Migrate, para decidir modelagem de domínio (isso é ADR via project-ledger) nem para otimizar query.
+description: Use ao mudar schema ou dados em Prisma com MongoDB. Planeja expand/contract, backfill com dry-run, ordem de deploy, backup e verificação. Gatilhos "campo obrigatório novo", "renomear campo", "índice único", "backfill", "db push em produção". NÃO use para banco relacional nem para modelagem (isso é /project-ledger).
 ---
 
 # migracao-segura-prisma-mongo
@@ -10,6 +10,8 @@ No MongoDB o Prisma **não tem Migrate**: `prisma db push` sincroniza schema e �
 **Argumento:** `$ARGUMENTS` — a mudança pretendida (ex.: "tornar `Payment.number` obrigatório e único") ou vazio para classificar o diff atual do `schema.prisma`.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "mudar o schema.prisma", "migração de dados no Mongo", `/migracao-segura-prisma-mongo <mudança>`. **Não é para:** Prisma Migrate em banco relacional, decisão de modelagem (ADR via project-ledger) nem otimização de query.
 
 ## Token discipline
 

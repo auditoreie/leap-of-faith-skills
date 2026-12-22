@@ -1,6 +1,6 @@
 ---
 name: logs-gcp
-description: Observabilidade somente leitura no Google Cloud para os serviços do ecossistema (Cloud Run, Cloud Build, Error Reporting, Firebase Hosting) enquanto não há Sentry — lê logs por serviço, severidade, janela e texto, lista revisões e tráfego, deploys recentes e grupos de erro, correlaciona com o horário do sintoma e devolve evidência com timestamp, revisão e status HTTP para o diagnóstico. Use quando o usuário disser "vê os logs do Cloud Run", "o que aconteceu em produção às X", "erro 500 na API", "qual revisão está no ar", "último deploy", "/logs-gcp <serviço> [janela] [texto]", "check GCP logs". NÃO use para fazer deploy, mudar tráfego ou env (isso é a skill de deploy de cada repo), para Sentry (isso é sentry-cli) nem para achar a causa no código (isso é /debug-causa-raiz, que chama esta).
+description: Use para ver logs, revisão no ar ou deploys de produção no GCP. Lê sem alterar nada o Cloud Run, o Cloud Build e o Error Reporting. Gatilhos "vê os logs", "erro 500 na API", "o que aconteceu às X", "último deploy". NÃO use para fazer deploy, achar a causa no código (/debug-causa-raiz) ou ataque (/relatorio-seguranca).
 ---
 
 # logs-gcp
@@ -10,6 +10,8 @@ Responde "o que o serviço fez, quando, em qual revisão" com evidência do GCP,
 **Argumento:** `$ARGUMENTS` — serviço ou produto (ex.: `api-pagamentos-prod`, "API do produto X em produção"), janela (`2h`, `1d`, ou `2026-09-15T10:00..11:00`), e opcionalmente texto a procurar, `--status 5xx` ou `--severity ERROR`. Vazio → pergunte serviço e horário aproximado do sintoma.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "vê os logs do Cloud Run", "o que aconteceu em produção às X", "qual revisão está no ar", "check GCP logs", `/logs-gcp <serviço> [janela] [texto]`. **Não é para:** deploy, tráfego ou env (skill de deploy de cada repo) nem Sentry (sentry-cli).
 
 ## Token discipline
 

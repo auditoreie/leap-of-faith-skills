@@ -1,6 +1,6 @@
 ---
 name: meta-waba
-description: Especialista em WhatsApp Business Platform (Meta Cloud API, Graph API, WABA). Cobre Embedded Signup e BISU/Tech Provider, CRUD de message templates incluindo header de vídeo via Resumable Upload, ciclo de vida de números (request_code/verify_code/register, PIN 2FA, display name), webhooks com HMAC SHA-256, QR codes, analytics (account/conversation/template/pricing), WhatsApp Flows com endpoint criptografado, Conversational Components, Block User API, business profile, commerce, e códigos de erro da Meta. Use sempre que o usuário mencionar WhatsApp Business API, WABA, Cloud API, whatsapp_business_management, message template, registrar número WhatsApp, Embedded Signup, Tech Provider, BSP, webhook WhatsApp, Resumable Upload, header_handle, ou endpoint de graph.facebook.com — mesmo quando ele descrever o problema informalmente (template rejeitado, número não registra, vídeo não sobe, webhook não chega) desde que o contexto seja integração com a plataforma WhatsApp Business da Meta. NÃO use para o app WhatsApp Business (sem API), para o WhatsApp consumer nem para menção de passagem a WhatsApp.
+description: Use em integração com WhatsApp Business Platform (Cloud API, WABA). Cobre templates, números, webhooks, Embedded Signup, Flows, analytics e erros da Meta. Gatilhos "template rejeitado", "número não registra", "webhook não chega", graph.facebook.com. NÃO use para o app WhatsApp sem API nem para menção de passagem.
 ---
 
 # Meta WABA — WhatsApp Business Platform

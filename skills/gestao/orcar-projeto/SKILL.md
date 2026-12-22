@@ -1,18 +1,6 @@
 ---
 name: orcar-projeto
-description: >-
-  Monta orçamento e proposta técnica de projeto de software a partir dos documentos do cliente
-  (briefing, edital, cadernos, RFP): extrai a régua de avaliação e os SLAs, fecha premissas com
-  /entrevistar, mede o sistema real antes de estimar (crawl somente leitura, Lighthouse, APIs
-  públicas), estima por item com três pontos e horas por papel, separa base de opcionais, forma o
-  preço com prêmio de risco explícito (contingência por confiança, exposição a SLA) em vez de
-  valor-hora puro, e calcula o gross-up tributário por entidade com fonte legal. Toda linha sai
-  rotulada [caderno], [medido] ou [estimativa]. Use quando o usuário disser "orçar esse projeto",
-  "monta a proposta", "quantas horas isso dá", "preço pra essa concorrência", "/orcar-projeto
-  <pasta com os documentos>", "estimate this project", "build the proposal". NÃO use para
-  estimar uma task isolada dentro de um projeto já contratado (isso é /criar-task), para escrever
-  a spec funcional (isso é /spec), nem para decidir arquitetura sem orçamento envolvido (isso é
-  /entrevistar direto).
+description: Use para orçar projeto de software a partir de briefing ou edital. Mede o sistema atual, estima em três pontos, precifica risco e impostos e monta a proposta. Gatilhos "orçar esse projeto", "monta a proposta", "quantas horas isso dá". NÃO use para estimar uma task de projeto já contratado (isso é /criar-task).
 ---
 
 # orcar-projeto
@@ -24,6 +12,8 @@ orçamento sem confiar na gente.
 
 **Alvo:** `$ARGUMENTS` — pasta com os insumos (`docs/`) e, se houver, URL do sistema atual.
 Exemplo: `/orcar-projeto docs/ https://www.exemplo.com.br`. `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "preço pra essa concorrência", "estimate this project", "build the proposal", `/orcar-projeto <pasta com os documentos>`. **Não é para:** spec funcional (`/spec`) nem arquitetura sem orçamento (`/entrevistar`).
 
 ## Token discipline
 

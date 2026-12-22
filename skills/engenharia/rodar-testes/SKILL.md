@@ -1,6 +1,6 @@
 ---
 name: rodar-testes
-description: Escolhe, escreve e roda os testes certos para uma mudança respeitando os limites da máquina (16 GB, no máximo 2 processos de teste/build, workers limitados, nunca em background) — detecta os comandos do repo (Jest, Karma/Jasmine, e2e), nomeia o invariante antes de escrever teste, coloca o teste na camada mais baixa que observa a falha, e devolve evidência do que rodou e do que não rodou. Use quando o usuário disser "rodar os testes", "quais testes rodar pra isso", "escreve teste pra X", "esse teste está flaky", "cobre esse caso", "/rodar-testes [caminho|pacote]", "run tests". NÃO use para revisar código (isso é /review e /code-review), para achar a causa de um bug (isso é /debug-causa-raiz) nem para deploy.
+description: Use para rodar, escrever ou consertar teste, inclusive instável. Detecta Jest, Karma e e2e, testa na camada mais baixa e respeita o limite da máquina. Gatilhos "rodar os testes", "escreve teste pra X", "esse teste está flaky", "cobre esse caso". NÃO use para bug no código da aplicação (isso é /debug-causa-raiz).
 ---
 
 # rodar-testes
@@ -10,6 +10,8 @@ Testes que podem expor a falha da mudança, na camada mais baixa que a observa, 
 **Argumento:** `$ARGUMENTS` — caminho, pacote/app, nome de spec ou descrição da mudança. Vazio → usa o diff atual (`git diff --name-only origin/<integração>...HEAD` mais arquivos modificados) para achar o escopo.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "quais testes rodar pra isso", "run tests", `/rodar-testes [caminho|pacote]`. **Não é para:** revisar código (`/review`, `/code-review`) nem deploy.
 
 ## Token discipline
 

@@ -68,7 +68,7 @@ por quê. Contribuição com bypass não documentado é rejeitada.
 
 - [ ] Resolve um problema que aparece em **mais de um projeto**
 - [ ] Segue a estrutura de [docs/creating-skills.md](docs/creating-skills.md)
-- [ ] `description` com gatilhos literais e fronteira negativa ("NÃO use para…")
+- [ ] `description` começa com `Use <situação>`, tem até 400 caracteres, gatilhos literais e "NÃO use para…"
 - [ ] Declara **Token discipline** e **Safe-mode**
 - [ ] `SKILL.md` ≤ 150 linhas, detalhe em lazy-load
 - [ ] Zero segredo, zero dado de cliente, zero path absoluto de máquina

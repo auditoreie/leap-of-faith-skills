@@ -1,6 +1,6 @@
 ---
 name: onboarding-ecossistema
-description: Configura um ecossistema de trabalho (pasta raiz com vários repos de um cliente ou produto) para as skills do time — detecta os repositórios e o harness de cada um (branch de integração, CLAUDE.md, ADRs, testes, schema), pergunta o que não dá para detectar (quais repos entram, nome do produto, lista do ClickUp onde as tasks nascem, campos a preencher, serviços GCP por ambiente) e grava tudo em `<raiz>/.claude/ecossistema.json`, `ecossistema/produtos.md` e `ecossistema/gcp-servicos.md`, fora de qualquer repositório público. Use quando o usuário disser "configurar ecossistema", "onboarding do ecossistema", "/onboarding-ecossistema [raiz]", "setup deste cliente pras skills", ou quando criar-task, logs-gcp ou rodar-testes avisarem que não há ecossistema.json. NÃO use para criar tasks (isso é criar-task).
+description: Use para configurar o ecossistema de um cliente para as skills. Detecta repos e harness, pergunta a lista do ClickUp e o GCP e grava fora de repo público. Gatilhos "configurar ecossistema", "onboarding do ecossistema", falta de ecossistema.json. NÃO use para criar task (isso é /criar-task).
 ---
 
 # onboarding-ecossistema
@@ -10,6 +10,8 @@ Uma vez por cliente: transforma "essa pasta tem os repos que usamos" em config q
 **Argumento:** `$ARGUMENTS` — a raiz (default: diretório atual). A raiz não precisa ser repo git.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "setup deste cliente pras skills", `/onboarding-ecossistema [raiz]`, aviso de criar-task, logs-gcp ou rodar-testes de que falta `ecossistema.json`.
 
 ## Token discipline
 

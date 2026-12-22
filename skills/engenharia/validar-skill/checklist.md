@@ -68,7 +68,10 @@ Pergunte: *se essa skill rodar sozinha no repositório de alguém, o que de pior
 - SKILL.md > 150 linhas: mover detalhe pra `conventions.md`/`references/`, lazy-load.
 - Sem seção de **Token discipline**: a skill não diz o que ler e o que evitar ler.
 - Sem seção de **Safe-mode**: a skill não diz o que ela nunca faz sozinha.
-- `description` sem gatilho negativo ("NÃO use para…"): o Claude vai invocá-la fora de hora.
+- `description` acima de 400 caracteres, sem `Use ` no começo ou sem "NÃO use…": **bloqueio** quando
+  é nova ou alterada, ressalva quando é igual à da base. Acima do orçamento da lista de skills o
+  Claude Code corta a descrição, e o que sobra é o começo
+  ([doc](https://code.claude.com/docs/en/skills.md#skill-descriptions-are-cut-short)).
 - Exemplo genérico demais (`foo`, `bar`) onde um caso real ilustrado ajudaria.
 - Sobreposição com skill existente: prefira estender a duplicar.
 

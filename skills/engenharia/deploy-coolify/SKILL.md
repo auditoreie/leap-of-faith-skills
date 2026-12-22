@@ -1,12 +1,12 @@
 ---
 name: deploy-coolify
-description: Coloca um serviço no ar no Coolify da Auditore (OCI, ARM) com deploy automatizado e rollback endereçável por SHA — imagem construída no GitHub Actions, publicada no GHCR, implantada por webhook, e validada por health check que testa o banco, não só o HTTP. Use quando alguém disser "subir no Coolify", "deploy na OCI", "hospedar essa API", "migrar do Cloud Run/Heroku/Render pro nosso servidor", "configurar deploy automatizado", "preciso de rollback", ou for criar um serviço novo que vai rodar em container na infraestrutura da Auditore. NÃO use para configurar o Coolify em si (instalação, servidores, proxy) nem para deploy em Firebase/Vercel/Cloud Run.
+description: Use para publicar ou reverter um serviço no Coolify (OCI, ARM). Automatiza o deploy com GitHub Actions, GHCR e webhook, com health check e rollback por SHA. Gatilhos "subir no Coolify", "deploy na OCI", "hospedar essa API", "preciso de rollback". NÃO use para instalar o Coolify nem para Firebase, Vercel ou Cloud Run.
 ---
 
 # deploy-coolify
 
 Procedimento para colocar um serviço no ar no Coolify da Auditore, com deploy automatizado e
-rollback que não depende de UI.
+rollback que não depende de UI. **Também aciona com:** "migrar do Cloud Run/Heroku/Render pro nosso servidor", "configurar deploy automatizado", serviço novo em container na infraestrutura. **Não é para:** instalação, servidores ou proxy do Coolify.
 
 **Alvo:** `$ARGUMENTS` — caminho do projeto, ou vazio para o diretório atual.
 
