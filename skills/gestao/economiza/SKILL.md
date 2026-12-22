@@ -1,11 +1,13 @@
 ---
-name: disciplina-tokens
-description: Ensina supervisor, bots e workers a gastar menos tokens sem perder qualidade — corta o chat antes da compactação, manda aviso e agendamento para conversa curta, e só acorda automação quando um script de precheck acha algo a dizer. Use quando o usuário disser "disciplina de tokens", "gastar menos tokens", "contexto estourou", "contexto passou de 150k", "medição de tokens", "precheck de automação", "/disciplina-tokens", "split the chat", "token discipline", "context is too big". NÃO use para escolher o modelo de um subagente (isso é /despachar-dev), para orquestrar uma tarefa grande (isso é /desmond), para trocar de conta quando a cota acaba (isso é /revezar-agentes) nem para encurtar o estilo do texto.
+name: economiza
+description: Use para gastar menos tokens no chat, nos bots e nas automações. Corta o chat antes da compactação e só acorda automação quando há algo a dizer. Gatilhos "economiza tokens", "gastar menos tokens", "contexto estourou", "medição de tokens", "precheck de automação". NÃO use para escolher modelo de subagente (/delega), orquestrar tarefa grande (/desmond) nem trocar de conta (/reveza).
 ---
 
-# disciplina-tokens
+# economiza
 
-Corta releitura. Completa `/despachar-dev` e `/desmond`.
+Corta releitura. Completa `/delega` e `/desmond`.
+
+**Também aciona com:** `/economiza`, "disciplina de tokens", "contexto passou de 150k", "split the chat", "token discipline", "context is too big". **Não é para:** encurtar o estilo do texto.
 
 **Argumento:** `$ARGUMENTS` — vazio aplica as regras ao chat atual; `medir` só liga a medição; `cortar <assunto>` grava a retomada e encerra o assunto neste chat.
 
@@ -13,9 +15,9 @@ Corta releitura. Completa `/despachar-dev` e `/desmond`.
 
 | Pedido | Onde |
 |---|---|
-| Modelo do subagente, ficha `[C·R]`, custo do despacho | `/despachar-dev` |
+| Modelo do subagente, ficha `[C·R]`, custo do despacho | `/delega` |
 | Mapa, despacho e síntese de uma tarefa grande | `/desmond` |
-| Cota acabou, trocar de conta ou de agente | `/revezar-agentes` |
+| Cota acabou, trocar de conta ou de agente | `/reveza` |
 | Quando cortar o chat, onde cair aviso, precheck, medição | esta skill |
 
 Decisão do owner em 16/12/2026: não trocar o modelo padrão dos bots agora.
@@ -34,13 +36,13 @@ Medido em 16/12/2026, 7 dias, nos históricos locais dos bots:
 1. **Um chat, um assunto, vários problemas.** Quando a soma de `input_tokens`, `cache_read_input_tokens` e `cache_creation_input_tokens` da última resposta passar de 150 mil — e no máximo aos 200 mil — grave a retomada e siga em chat novo. Não espere a compactação. A página leva objetivo, decisões, próximo passo e o que não refazer.
 2. **Aviso, relato de worker e agendamento ficam em chat curto**, fora do principal. No Orca a automação usa `--runs-in new`. Mensagem a outro bot só quando pede ação; junte os assuntos numa mensagem.
 3. **Agendamento só com precheck.** O script olha. Exit 0 acorda o agente; qualquer outro código pula. O agente não varre histórico.
-4. **Modelo pelo tamanho da tarefa:** `/despachar-dev`. Sem modelo padrão de bot.
+4. **Modelo pelo tamanho da tarefa:** `/delega`. Sem modelo padrão de bot.
 5. **MCPs, leitura curta.** No ClickUp, `/desmond` já pede `detail_level: "summary"` na rastreabilidade. Em qualquer MCP, o mesmo: summary e filtro (`list_ids`, `statuses`, `tags`). Sem payload completo quando status, id ou nome bastam.
 6. **Medição semanal:** `scripts/medir-tokens-bots.py`. Argumentos e códigos de saída estão no cabeçalho; leia-o só no modo `medir`.
 
 ## Token discipline
 
-- Não abra `/despachar-dev` nem `/desmond` para aplicar estas regras: a fronteira basta.
+- Não abra `/delega` nem `/desmond` para aplicar estas regras: a fronteira basta.
 - Retomada curta. Sem transcrição, diff ou lista de ferramentas.
 - Quem lê JSONL de uso é o script, não o modelo.
 
@@ -65,13 +67,13 @@ Medido em 16/12/2026, 7 dias, nos históricos locais dos bots:
 
 ## Medição
 
-Depois do `install.sh`, o script fica em `~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py`. `<prefixo-dos-bots>` é o início do nome das pastas em `~/.claude/projects`. Não é caminho de pessoa. Resolva o diretório uma vez (`~/.orca/state` se `TOKENS_ESTADO` não existir) e use o mesmo valor no teste, no precheck e no prompt.
+Depois do `install.sh`, o script fica em `~/.claude/skills/economiza/scripts/medir-tokens-bots.py`. `<prefixo-dos-bots>` é o início do nome das pastas em `~/.claude/projects`. Não é caminho de pessoa. Resolva o diretório uma vez (`~/.orca/state` se `TOKENS_ESTADO` não existir) e use o mesmo valor no teste, no precheck e no prompt.
 
 ```bash
 ESTADO="${TOKENS_ESTADO:-$HOME/.orca/state}"
 PREFIXO='<prefixo-dos-bots>'
 TOKENS_ESTADO="$ESTADO" TOKENS_PREFIXO="$PREFIXO" \
-  python3 -I ~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py --print
+  python3 -I ~/.claude/skills/economiza/scripts/medir-tokens-bots.py --print
 ```
 
 A linha `pasta=` desse teste é o diretório deste prefixo. Exit 0 cria ali um `alerta-<carimbo>.txt` novo. Exit 1 não cria nem apaga `alerta-*.txt`, então um teste sem excedente não substitui o alerta que acordou o bot. Outro prefixo grava em outra pasta.
@@ -81,14 +83,14 @@ Precheck semanal, segunda às 09:00 (`--day 1`, domingo é 0). `automations run`
 ```bash
 orca automations create --bot <bot> --name "Medição de tokens" \
   --trigger weekly --day 1 --time 09:00 --runs-in new \
-  --precheck "TOKENS_ESTADO='$ESTADO' TOKENS_PREFIXO='$PREFIXO' python3 -I ~/.claude/skills/disciplina-tokens/scripts/medir-tokens-bots.py" \
+  --precheck "TOKENS_ESTADO='$ESTADO' TOKENS_PREFIXO='$PREFIXO' python3 -I ~/.claude/skills/economiza/scripts/medir-tokens-bots.py" \
   --prompt "Leia o alerta-*.txt mais novo em <cole a linha pasta= do teste>. Ele só nasce quando há alerta. Relate só quem passou do teto. Não meça de novo."
 ```
 
 ## Output
 
 ```
-disciplina-tokens
+/economiza
 - Contexto: <N mil> → manter | cortar
 - Retomada: <caminho> | não pedida | local, página não gravada
 - Fora deste chat: <aviso, agendamento ou nada>
