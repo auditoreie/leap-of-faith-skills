@@ -1,6 +1,6 @@
 ---
 name: delega
-description: Use para delegar código a um subagente ou ver o custo dos agentes. Escolhe o modelo por complexidade e risco e mostra a ficha antes de despachar. Gatilhos "despacha isso", "manda um agente fazer", "qual modelo usar", "quanto custaram os agentes". NÃO use para busca ampla (Explore) nem orquestrar tarefa grande (/desmond).
+description: Use para delegar código a um subagente ou ver o custo dos agentes. Escolhe o modelo por complexidade e risco e mostra a ficha antes de despachar. Gatilhos "delega isso", "despacha isso", "manda um agente fazer", "qual modelo usar", "quanto custaram os agentes". NÃO use para busca ampla (Explore) nem orquestrar tarefa grande (/desmond).
 ---
 
 # delega

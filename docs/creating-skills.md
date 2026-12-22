@@ -41,15 +41,21 @@ Tema novo é permitido — crie a pasta e justifique no PR. O `install.sh` recur
 `skills/**/SKILL.md` em qualquer profundidade, e o nome instalado é o **basename da pasta da skill**
 (`skills/gestao/release/` instala como `/release`). Nomes precisam ser únicos no repo.
 
+**Nome da skill:** uma palavra, minúscula, sem hífen nem acento, a que a pessoa diria ao pedir. Ação
+vira ordem (`forja`, `testa`); produto ou documento leva o nome dele (`coolify`, `adr`); skill de
+terceiro mantém o original (`frontend-design`). Não pode repetir comando nem apelido nativo do Claude
+Code ou do Grok, porque a skill cobriria o comando ou ficaria escondida por ele: a `/valida` bloqueia
+pelo arquivo `skills/engenharia/valida/scripts/comandos-nativos.txt`.
+
 ## Anatomia da SKILL.md
 
 ```markdown
 ---
-name: nome-da-skill
+name: nome
 description: Use <situação>. O que faz. Gatilhos literais. NÃO use para <vizinha> (isso é /<skill>).
 ---
 
-# nome-da-skill
+# nome
 
 Uma ou duas frases: o que a skill resolve e qual é a fronteira dela.
 

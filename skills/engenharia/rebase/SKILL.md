@@ -1,6 +1,6 @@
 ---
 name: rebase
-description: Use para rebasear ou atualizar sua branch sem perder trabalho. Cria backup ref, pede confirmação, resolve conflitos lendo os dois lados e revalida. Gatilhos "rebase", "atualiza minha branch com a dev", "resolve os conflitos do rebase". NÃO use para merge, cherry-pick nem PR de release (isso é /release).
+description: Use para rebasear ou atualizar sua branch sem perder trabalho. Cria backup ref, pede confirmação, resolve conflitos lendo os dois lados e revalida. Gatilhos "faz o rebase", "atualiza minha branch com a dev", "resolve os conflitos do rebase". NÃO use para merge, cherry-pick nem PR de release (isso é /release).
 ---
 
 # rebase
@@ -11,7 +11,7 @@ Executa o rebase pedido preservando o comportamento pretendido dos dois lados e 
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
 
-**Também aciona com:** "traz a dev pra minha branch", "resolve os conflitos", `/rebase [alvo]`. **Não é para:** merge, cherry-pick, squash pedido isoladamente nem PR de release (`/release`).
+**Também aciona com:** "rebase", "traz a dev pra minha branch", "resolve os conflitos", `/rebase [alvo]`. **Não é para:** merge, cherry-pick, squash pedido isoladamente nem PR de release (`/release`).
 
 ## Token discipline
 

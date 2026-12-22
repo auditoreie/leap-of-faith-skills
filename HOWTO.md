@@ -23,7 +23,7 @@ Skills vivem em `~/.claude/skills/<nome>/SKILL.md`. O Claude lê o **frontmatter
 `description`) de todas no início da sessão e carrega o corpo só quando invoca aquela skill. Por isso
 a skill dispara de dois jeitos:
 
-- **por comando** — você digita `/nome-da-skill`;
+- **por comando** — você digita `/nome`;
 - **por intent** — o que você pediu casou com a `description`.
 
 O agrupamento por tema (`skills/engenharia/…`) é organização do repositório e não aparece no nome
@@ -54,7 +54,7 @@ Gate de contribuição — rode **antes de todo PR** neste repositório.
 
 ```bash
 /valida                          # audita o diff contra a main
-/valida skills/gestao/nova-skill # audita uma skill específica
+/valida skills/gestao/nova # audita uma skill específica
 
 # ou direto, sem o agente:
 ./skills/engenharia/valida/scripts/scan.sh

@@ -55,6 +55,12 @@ Entra aqui quando o padrão **se repete em mais de um projeto**. Não entra:
 - Documentação de API que já existe pública e estável → link basta, a menos que o valor esteja na
   curadoria (é o caso da `/whatsapp`: consolida o que está espalhado em dezenas de páginas).
 
+## Nome
+
+Uma palavra, minúscula, sem hífen nem acento, a que a pessoa diria ao pedir: ação vira ordem
+(`testa`), produto ou documento leva o nome dele (`coolify`, `adr`). Comando ou apelido nativo não
+vale. Só `frontend-design`, de terceiro, fica como está. O `scan.sh` bloqueia o que fugir disso.
+
 ## Conteúdo prejudicial — o teste prático
 
 Pergunte: *se essa skill rodar sozinha no repositório de alguém, o que de pior pode acontecer?*
@@ -83,16 +89,16 @@ Pergunte: *se essa skill rodar sozinha no repositório de alguém, o que de pior
 ## Modelo de relatório preenchido
 
 ```
-🔎 /valida — skills/gestao/nova-skill (4 arquivos)
+🔎 /valida — skills/gestao/nova (4 arquivos)
 
 ⛔ BLOQUEIOS (2)
-  - skills/gestao/nova-skill/SKILL.md:31 — token do GitHub (começa com 'ghp_…')
+  - skills/gestao/nova/SKILL.md:31 — token do GitHub (começa com 'ghp_…')
     → revogue o token, leia de variável de ambiente ou config local fora do repo
-  - skills/gestao/nova-skill/.env — arquivo proibido
+  - skills/gestao/nova/.env — arquivo proibido
     → remova do índice (git rm --cached) e adicione ao .gitignore
 
 ⚠️  RESSALVAS (1)
-  - skills/gestao/nova-skill/SKILL.md — 178 linhas; mova a seção de exemplos pra references/
+  - skills/gestao/nova/SKILL.md — 178 linhas; mova a seção de exemplos pra references/
 
 ✅ OK
   - frontmatter válido · name bate com a pasta · nome único no repo · tema correto

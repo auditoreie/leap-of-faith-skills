@@ -1,6 +1,6 @@
 ---
 name: reveza
-description: Use quando a cota acabar ou para dividir trabalho entre agentes. Reveza entre Claude, Codex, Grok e outros, passa o bastão, troca de conta e paraleliza. Gatilhos "acabou o limite", "continua no codex", "troca de conta", "quanto de cota sobrou". NÃO use para subagentes da própria sessão (isso é /desmond ou /delega).
+description: Use quando a cota acabar ou para dividir trabalho entre agentes. Reveza entre Claude, Codex, Grok e outros, passa o bastão, troca de conta e paraleliza. Gatilhos "reveza pro Codex", "acabou o limite", "continua no codex", "troca de conta", "quanto de cota sobrou". NÃO use para subagentes da própria sessão (isso é /desmond ou /delega).
 ---
 
 # reveza

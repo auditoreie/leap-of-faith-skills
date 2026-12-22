@@ -1,6 +1,6 @@
 ---
 name: ecossistema
-description: Use para configurar o ecossistema de um cliente para as skills. Detecta repos e harness, pergunta a lista do ClickUp e o GCP e grava fora de repo público. Gatilhos "configurar ecossistema", "onboarding do ecossistema", falta de ecossistema.json. NÃO use para criar task (isso é /task).
+description: Use para configurar o ecossistema de um cliente para as skills. Detecta repos e harness, pergunta a lista do ClickUp e o GCP e grava fora de repo público. Gatilhos "configura o ecossistema", "configurar ecossistema", "onboarding do ecossistema", falta de ecossistema.json. NÃO use para criar task (isso é /task).
 ---
 
 # ecossistema

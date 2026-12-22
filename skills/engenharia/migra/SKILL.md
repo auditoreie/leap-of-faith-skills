@@ -1,6 +1,6 @@
 ---
 name: migra
-description: Use ao mudar schema ou dados em Prisma com MongoDB. Planeja expand/contract, backfill com dry-run, ordem de deploy, backup e verificação. Gatilhos "campo obrigatório novo", "renomear campo", "índice único", "backfill", "db push em produção". NÃO use para banco relacional nem para modelagem (isso é /adr).
+description: Use ao mudar schema ou dados em Prisma com MongoDB. Planeja expand/contract, backfill com dry-run, ordem de deploy, backup e verificação. Gatilhos "migra esse campo", "campo obrigatório novo", "renomear campo", "índice único", "backfill", "db push em produção". NÃO use para banco relacional nem para modelagem (isso é /adr).
 ---
 
 # migra

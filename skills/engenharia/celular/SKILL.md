@@ -1,11 +1,11 @@
 ---
 name: celular
-description: Use para testar app num Android físico Xiaomi ou Poco sem chip. Instala APK, liga a Acessibilidade, controla a tela e lê o logcat. Gatilhos "testar no aparelho", "instalar APK no celular", "USER_RESTRICTED", "adb shell input não funciona". NÃO use para emulador, iOS ou aparelho com chip (adb padrão basta).
+description: Use para testar app num Android físico Xiaomi ou Poco sem chip. Instala APK, liga a Acessibilidade, controla a tela e lê o logcat. Gatilhos "testa no celular", "instalar APK no celular", "USER_RESTRICTED", "adb shell input não funciona". NÃO use para emulador, iOS ou aparelho com chip (adb padrão basta).
 ---
 
 # celular
 
-Procedimento para testar app Android num aparelho físico Xiaomi (HyperOS) **sem chip**, onde o adb é parcialmente bloqueado. Fronteira: só vale para aparelho físico Xiaomi/HyperOS; emulador e iOS ficam fora. **Também aciona com:** "testar no aparelho físico", "usar o Poco/Xiaomi de teste", "adb install falhou USER_RESTRICTED", "ligar acessibilidade do app", `/celular`.
+Procedimento para testar app Android num aparelho físico Xiaomi (HyperOS) **sem chip**, onde o adb é parcialmente bloqueado. Fronteira: só vale para aparelho físico Xiaomi/HyperOS; emulador e iOS ficam fora. **Também aciona com:** "testar no aparelho", "testar no aparelho físico", "usar o Poco/Xiaomi de teste", "adb install falhou USER_RESTRICTED", "ligar acessibilidade do app", `/celular`.
 
 **Argumento:** `$ARGUMENTS` — o que fazer (`instalar <apk>`, `acessibilidade <pacote>`, `tela <ação>`, `diagnosticar`). Vazio → pergunte a etapa e o pacote do app.
 

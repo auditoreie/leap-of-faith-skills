@@ -1,6 +1,6 @@
 ---
 name: incidente
-description: Use se houver suspeita de ataque, invasão ou atividade estranha. Monta relatório factual de incidente em 7 pontos, com hora de Brasília e prova em log. Gatilhos "houve ataque?", "o que aconteceu?", "relatório de segurança", IP suspeito. NÃO use para comunicado externo nem erro sem indício de ataque (isso é /logs).
+description: Use se houver suspeita de ataque, invasão ou atividade estranha. Monta relatório factual de incidente em 7 pontos, com hora de Brasília e prova em log. Gatilhos "relata o incidente", "houve ataque?", "o que aconteceu?", "relatório de segurança", IP suspeito. NÃO use para comunicado externo nem erro sem indício de ataque (isso é /logs).
 ---
 
 # incidente

@@ -1,6 +1,6 @@
 ---
 name: orcamento
-description: Use para orçar projeto de software a partir de briefing ou edital. Mede o sistema atual, estima em três pontos, precifica risco e impostos e monta a proposta. Gatilhos "orçar esse projeto", "monta a proposta", "quantas horas isso dá". NÃO use para estimar uma task de projeto já contratado (isso é /task).
+description: Use para orçar projeto de software a partir de briefing ou edital. Mede o sistema atual, estima em três pontos, precifica risco e impostos e monta a proposta. Gatilhos "monta o orçamento", "orçar esse projeto", "monta a proposta", "quantas horas isso dá". NÃO use para estimar uma task de projeto já contratado (isso é /task).
 ---
 
 # orcamento

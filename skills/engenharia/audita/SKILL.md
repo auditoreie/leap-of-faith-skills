@@ -1,6 +1,6 @@
 ---
 name: audita
-description: Use para achar código morto, duplicação e ciclo de import em TS. Audita módulo NestJS, feature Angular ou pacote e entrega achados com arquivo e linha. Gatilhos "auditoria arquitetural", "dependência circular", "onde está duplicado", "módulo inchado". NÃO use para revisar diff (isso é /review) nem segurança (/security-review).
+description: Use para achar código morto, duplicação e ciclo de import em TS. Audita módulo NestJS, feature Angular ou pacote e entrega achados com arquivo e linha. Gatilhos "audita esse módulo", "auditoria arquitetural", "dependência circular", "onde está duplicado", "módulo inchado". NÃO use para revisar diff (isso é /review) nem segurança (/security-review).
 ---
 
 # audita

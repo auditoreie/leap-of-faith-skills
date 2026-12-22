@@ -1,6 +1,6 @@
 ---
 name: aprende
-description: Use quando um erro já corrigido volta, ou ao fechar branch, PR ou task. Conta as ocorrências e propõe a checagem que impede a próxima. Gatilhos "de novo esse erro", "não quero corrigir isso outra vez", "transforma isso em lint", "o que aprendemos com isso", "retro". NÃO use para procurar bug num diff (isso é /code-review) nem a causa de um bug (isso é /investiga).
+description: Use quando um erro já corrigido volta, ou ao fechar branch, PR ou task. Conta as ocorrências e propõe a checagem que impede a próxima. Gatilhos "aprende com esse erro", "de novo esse erro", "não quero corrigir isso outra vez", "transforma isso em lint", "o que aprendemos com isso", "retro". NÃO use para procurar bug num diff (isso é /code-review) nem a causa de um bug (isso é /investiga).
 ---
 
 # aprende

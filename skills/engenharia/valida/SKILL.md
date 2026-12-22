@@ -1,6 +1,6 @@
 ---
 name: valida
-description: Use antes de commitar, publicar ou abrir PR de uma skill. Bloqueia segredo, dado de cliente, estrutura inválida e conteúdo destrutivo ou exfiltrante. Gatilhos "validar skill", "posso commitar essa skill?", "tem dado sensível?", "pre-PR check". NÃO use para revisar código de aplicação (isso é /review ou /security-review).
+description: Use antes de commitar, publicar ou abrir PR de uma skill. Bloqueia segredo, dado de cliente, estrutura inválida e conteúdo destrutivo ou exfiltrante. Gatilhos "valida essa skill", "posso commitar essa skill?", "tem dado sensível?", "pre-PR check". NÃO use para revisar código de aplicação (isso é /review ou /security-review).
 ---
 
 # valida
@@ -11,7 +11,7 @@ publicado?* Reprova o que vaza segredo, o que não segue a estrutura e o que é 
 **Alvo:** `$ARGUMENTS` — caminho de uma skill (`skills/engenharia/desmond`), ou vazio para auditar
 **todo o diff contra a `main`**.
 
-**Também aciona com:** "revisar minha skill antes do PR", "checar se tem dado sensível", "validate skill". Rode sempre antes de publicar skill nova ou alterada. **Não é para:** escrever a skill do zero (isso é `docs/creating-skills.md`).
+**Também aciona com:** "validar skill", "revisar minha skill antes do PR", "checar se tem dado sensível", "validate skill". Rode sempre antes de publicar skill nova ou alterada. **Não é para:** escrever a skill do zero (isso é `docs/creating-skills.md`).
 
 ## Token discipline
 
@@ -69,8 +69,11 @@ Para cada `SKILL.md` no alvo, verifique:
 
 - [ ] Existe `SKILL.md` na raiz da pasta da skill.
 - [ ] Frontmatter YAML válido com `name` **e** `description`.
-- [ ] `name` em kebab-case e **idêntico ao basename da pasta** (o `install.sh` symlinka pelo
-      basename — divergência gera skill instalada com nome que ninguém invoca).
+- [ ] `name` no padrão: **uma palavra**, minúscula, sem hífen nem acento, a que a pessoa diria ao pedir
+      (ação vira ordem, `testa`; produto ou documento leva o nome dele, `adr`), sem repetir comando
+      nativo (`scripts/comandos-nativos.txt`). Exceção só para `frontend-design`, de terceiro.
+- [ ] `name` **idêntico ao basename da pasta** (o `install.sh` symlinka pelo basename — divergência
+      gera skill instalada com nome que ninguém invoca).
 - [ ] `name` **único** no repo: `find skills -name SKILL.md | xargs dirname | xargs -n1 basename | sort | uniq -d` deve sair vazio.
 - [ ] `description` em uma linha, sem aspas em volta, sem `>` ou `|`, sem `: ` e sem ` #`; começa com
       `Use <situação>`, tem até 400 caracteres (com `when_to_use`) e traz `NÃO use`. O `scan.sh` bloqueia; se ela não mudou em relação à base, é só ressalva.

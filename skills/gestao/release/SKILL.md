@@ -1,6 +1,6 @@
 ---
 name: release
-description: Use para fazer o PR de release ou ver o que vai para produção. Monta o changelog dos PRs com as tasks do ClickUp e confere os feature toggles no diff. Gatilhos "gerar release", "release notes", "o que vai nessa release", "preencher esse PR" de release. NÃO use para revisar um PR (isso é /juiz) nem mudar task.
+description: Use para fazer o PR de release ou ver o que vai para produção. Monta o changelog dos PRs com as tasks do ClickUp e confere os feature toggles no diff. Gatilhos "monta a release", "release notes", "o que vai nessa release", "preencher esse PR" de release. NÃO use para revisar um PR (isso é /juiz) nem mudar task.
 ---
 
 # release
@@ -12,7 +12,7 @@ Monta o **PR de release** de `<head>` para `<base>`: o que muda, o changelog e a
 - `<base> <head>` — ex: `main staging` gera o PR `staging → main`. Se vier só uma branch, pare e peça a outra. **Modo criar.**
 - URL ou número de um PR já aberto entre as duas branches (ex.: `https://github.com/org/repo/pull/515`). `gh pr view N --json baseRefName,headRefName,title,body,url,state` dá base, head e o destino do corpo. **Modo preencher.** Se o PR não estiver `OPEN`, avise e vá só até o rascunho.
 
-**Também aciona com:** "PR de release", "changelog da release", "o que está indo pra produção", `/release staging main`. **Não é para:** changelog público de um PR isolado nem comentar ou mudar status no ClickUp (só leitura).
+**Também aciona com:** "gerar release", "PR de release", "changelog da release", "o que está indo pra produção", `/release staging main`. **Não é para:** changelog público de um PR isolado nem comentar ou mudar status no ClickUp (só leitura).
 
 ## Token discipline
 

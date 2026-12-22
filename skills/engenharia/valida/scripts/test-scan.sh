@@ -15,7 +15,7 @@ out=""
 status=0
 
 mkdir -p "$TMP/skills/engenharia/valida/scripts"
-cp "$SCAN" "$TMP/skills/engenharia/valida/scripts/scan.sh"
+cp "$SCAN" "$(dirname "$SCAN")/comandos-nativos.txt" "$TMP/skills/engenharia/valida/scripts/"
 cd "$TMP" || exit 3
 git init -q
 git symbolic-ref HEAD refs/heads/main
@@ -52,15 +52,15 @@ espera() {
 }
 
 skill antiga "description: $(desc_de 500)"
-skill em-bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')"
+skill bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')"
 commit base
 git checkout -q -b mudanca
 
 skill antiga "description: $(desc_de 500)" "Corpo novo."
-skill em-bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')" "Corpo novo."
+skill bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')" "Corpo novo."
 roda skills/engenharia/antiga
 espera "longa sem mudança só avisa" 0 "igual à da base"
-roda skills/engenharia/em-bloco
+roda skills/engenharia/bloco
 espera "antiga em >- sem mudança só avisa" 0 "igual à da base"
 
 roda "$TMP/skills/engenharia/antiga/SKILL.md"
@@ -101,6 +101,18 @@ pii "Documento 000.000.000-00" "CPF bloqueia" 1 "CPF (começa com"
 pii "Empresa 00.000.000/0000-00" "CNPJ bloqueia" 1 "CNPJ (começa com"
 pii "Fone +55 11 90000-0000" "telefone só avisa" 0 "Telefone com DDI — confirme"
 pii "Cartão 4000 0000 0000 0000" "cartão só avisa" 0 "Possível número de cartão — confirme"
+
+# nome <nome> <exit> <trecho esperado> <caso>
+nome() { skill "$1" "$boa"; roda "skills/engenharia/$1"; espera "$4" "$2" "$3"; rm -rf "skills/engenharia/$1"; }
+nome roda-teste 1 "fora do padrão" "nome com hífen bloqueia"
+nome orçamento 1 "fora do padrão" "nome com acento bloqueia"
+nome Juiz 1 "fora do padrão" "nome com maiúscula bloqueia"
+nome "duas palavras" 1 "fora do padrão" "nome com duas palavras bloqueia"
+nome review 1 "comando nativo" "nome igual a comando nativo bloqueia"
+nome onboarding 1 "comando nativo" "nome igual a apelido nativo bloqueia"
+nome frontend-designer 1 "fora do padrão" "exceção vale só para o nome exato"
+nome frontend-design 0 "0 bloqueio(s)" "frontend-design passa"
+nome juiz 0 "0 bloqueio(s)" "nome de uma palavra passa"
 
 echo ""
 if [[ "$fails" -gt 0 ]]; then

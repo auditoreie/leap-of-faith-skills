@@ -1,6 +1,6 @@
 ---
 name: consulta
-description: Use antes de afirmar como funciona a API de uma biblioteca. Consulta via Context7 a documentação da versão instalada no repo e cita o trecho. Gatilhos "como faz X no NestJS", "isso mudou no Prisma 5?", "consulta a doc". NÃO use para docs do próprio repo, WhatsApp (isso é /whatsapp) nem GCP (/logs).
+description: Use antes de afirmar como funciona a API de uma biblioteca. Consulta via Context7 a documentação da versão instalada no repo e cita o trecho. Gatilhos "como faz X no NestJS", "isso mudou no Prisma 5?", "consulta a doc do Prisma". NÃO use para docs do próprio repo, WhatsApp (isso é /whatsapp) nem GCP (/logs).
 ---
 
 # consulta
@@ -9,7 +9,7 @@ O modelo lembra a API de ontem; o repo roda a versão de hoje. Antes de afirmar 
 
 **Argumento:** `$ARGUMENTS` — `<lib> <pergunta específica>`. Ex.: `/consulta Prisma "filtro isSet para campo ausente no MongoDB"`. Sem pergunta específica, pare e peça: pergunta vaga ("hooks", "auth") devolve doc genérica.
 
-**Também aciona com:** "qual a API atual do Angular pra Y", "check the docs", `/consulta <lib> <pergunta>`. **Não é para:** documentação interna do repo (ADRs, `docs/`, leia direto) nem plataforma com skill própria.
+**Também aciona com:** "consulta a doc", "qual a API atual do Angular pra Y", "check the docs", `/consulta <lib> <pergunta>`. **Não é para:** documentação interna do repo (ADRs, `docs/`, leia direto) nem plataforma com skill própria.
 
 ## Token discipline
 

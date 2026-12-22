@@ -1,6 +1,6 @@
 ---
 name: task
-description: Use para criar no ClickUp a task de uma demanda, ideia ou pedido. Faz discovery no repo, checa duplicada, esclarece o ambíguo e cria com assignee. Gatilhos "criar task", "abrir task no ClickUp", "task pro <produto>". NÃO use para task local sem ClickUp (isso é /adr) nem para spec longa (/spec).
+description: Use para criar no ClickUp a task de uma demanda, ideia ou pedido. Faz discovery no repo, checa duplicada, esclarece o ambíguo e cria com assignee. Gatilhos "abre uma task", "criar task", "abrir task no ClickUp", "task pro <produto>". NÃO use para task local sem ClickUp (isso é /adr) nem para spec longa (/spec).
 ---
 
 # task

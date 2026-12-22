@@ -1,6 +1,6 @@
 ---
 name: whatsapp
-description: Use em integração com WhatsApp Business Platform (Cloud API, WABA). Cobre templates, números, webhooks, Embedded Signup, Flows, analytics e erros da Meta. Gatilhos "template rejeitado", "número não registra", "webhook não chega", graph.facebook.com. NÃO use para o app WhatsApp sem API nem para menção de passagem.
+description: Use em integração com WhatsApp Business Platform (Cloud API, WABA). Cobre templates, números, webhooks, Embedded Signup, Flows, analytics e erros da Meta. Gatilhos "template do WhatsApp", "template rejeitado", "número não registra", "webhook não chega", graph.facebook.com. NÃO use para o app WhatsApp sem API nem para menção de passagem.
 ---
 
 # Meta WABA — WhatsApp Business Platform

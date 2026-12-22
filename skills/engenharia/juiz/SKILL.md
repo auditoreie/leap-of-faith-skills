@@ -1,13 +1,13 @@
 ---
 name: juiz
-description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julgar o PR", "/juiz 123 [publicar]", "review com veredito", "revisa e posta no GitHub", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
+description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julga o PR 123", "passa no juiz", "/juiz 123 publicar", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
 ---
 
 # juiz
 
 Review de PR com régua de evidência: poucos achados, cada um com `arquivo:linha`, URL oficial ou
 comando de reprodução, e uma única review consolidada. O que a ferramenta do repo já pega (lint,
-tipos, teste) não vira comentário. A skill não escreve o fix e não responde thread de review.
+tipos, teste) não vira comentário. A skill não escreve o fix e não responde thread de review. **Também aciona com:** "julgar o PR", "julgue esse PR", "review com veredito", "revisa e posta no GitHub".
 
 **Alvo:** `$ARGUMENTS` — número ou URL do PR (`123`, `https://github.com/<org>/<repo>/pull/123`);
 vazio usa o PR da branch atual. A palavra `publicar` autoriza o passo 7; sem ela, a review fica no

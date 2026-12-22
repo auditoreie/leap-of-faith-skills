@@ -1,6 +1,6 @@
 ---
 name: testa
-description: Use para rodar, escrever ou consertar teste, inclusive instável. Detecta Jest, Karma e e2e, testa na camada mais baixa e respeita o limite da máquina. Gatilhos "rodar os testes", "escreve teste pra X", "esse teste está flaky", "cobre esse caso". NÃO use para bug no código da aplicação (isso é /investiga).
+description: Use para rodar, escrever ou consertar teste, inclusive instável. Detecta Jest, Karma e e2e, testa na camada mais baixa e respeita o limite da máquina. Gatilhos "testa essa mudança", "rodar os testes", "escreve teste pra X", "esse teste está flaky", "cobre esse caso". NÃO use para bug no código da aplicação (isso é /investiga).
 ---
 
 # testa

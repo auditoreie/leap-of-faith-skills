@@ -97,6 +97,22 @@ check_description() {
   fi
 }
 
+# --- nome -------------------------------------------------------------------
+
+# Uma palavra minúscula, sem hífen nem acento, que não seja comando nativo.
+check_name() {
+  local f="$1" name="$2" nativos="$SELF_DIR/scripts/comandos-nativos.txt"
+  [[ -z "$name" ]] && { block "$f — campo 'name' ausente."; return; }
+  [[ "$name" == "frontend-design" ]] && return   # skill de terceiro mantém o nome original
+  if ! printf '%s' "$name" | LC_ALL=C grep -qxE '[a-z][a-z0-9]*'; then
+    block "$f — nome '$name' fora do padrão: uma palavra, minúscula, sem hífen nem acento (ex.: testa, coolify)."
+  elif [[ ! -f "$nativos" ]]; then
+    block "$f — lista $nativos não encontrada; não dá para conferir o nome."
+  elif grep -qxF -- "$name" "$nativos"; then
+    block "$f — nome '$name' é comando nativo do Claude Code ou do Grok; escolha outro."
+  fi
+}
+
 # --- alvo -------------------------------------------------------------------
 
 cd "$REPO_DIR" || exit 3
@@ -236,11 +252,10 @@ while IFS= read -r f; do
   [[ "$(basename "$f")" == "SKILL.md" ]] || continue
   dir_name="$(basename "$(dirname "$f")")"
   head -1 "$f" | grep -q '^---$' || block "$f — frontmatter ausente (arquivo precisa começar com '---')."
-  grep -qE '^name:[[:space:]]*[a-z0-9-]+[[:space:]]*$' "$f" \
-    || block "$f — campo 'name' ausente ou fora do kebab-case."
   grep -qE '^description:[[:space:]]*.+' "$f" \
     || block "$f — campo 'description' ausente (é o que faz o Claude escolher a skill)."
   declared="$(grep -m1 -E '^name:' "$f" | sed 's/^name:[[:space:]]*//;s/[[:space:]]*$//')"
+  check_name "$f" "$declared"
   if [[ -n "$declared" && "$declared" != "$dir_name" ]]; then
     block "$f — 'name: $declared' difere da pasta '$dir_name'; o symlink usa a pasta."
   fi
