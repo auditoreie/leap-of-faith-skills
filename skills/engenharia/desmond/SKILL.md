@@ -1,6 +1,6 @@
 ---
 name: desmond
-description: Use em tarefa grande para orquestrar agentes gastando poucos tokens. Modo desmond, só quando pedirem, que delega o volume a agentes baratos e guarda as decisões. Gatilhos "/desmond", "modo desmond", "entra no desmond". NÃO use para delegar uma tarefa só (isso é /despachar-dev) nem para tarefa trivial.
+description: Use em tarefa grande para orquestrar agentes gastando poucos tokens. Modo desmond, só quando pedirem, que delega o volume a agentes baratos e guarda as decisões. Gatilhos "/desmond", "modo desmond", "entra no desmond". NÃO use para delegar uma tarefa só (isso é /delega) nem para tarefa trivial.
 ---
 
 # desmond — planejar como Mythos, gastar como Fable, decidir como fronteira
@@ -29,7 +29,7 @@ Antes de perguntar qualquer coisa, responda você mesmo o que a codebase respond
 - Toda pergunta chega **fundamentada**: "encontrei X e Y na base; X implica A, Y implica B — recomendo X porque Z". Nunca pergunta genérica de menu.
 - Agrupe em **um único** `AskUserQuestion` (até 4 perguntas), com a recomendação como primeira opção marcada "(Recommended)".
 - Só pergunte o que **muda o que você vai fazer**. Havendo default óbvio, assuma, declare em uma frase e siga.
-- Mais de uma decisão em aberto, ou decisão que depende de outra: chame a skill `entrevistar` (rodadas sobre a fronteira, cada pergunta com recomendação) em vez de uma leva única de 4 perguntas.
+- Mais de uma decisão em aberto, ou decisão que depende de outra: chame a skill `/entrevista` (rodadas sobre a fronteira, cada pergunta com recomendação) em vez de uma leva única de 4 perguntas.
 
 ### 3. Despachar — o agente certo pra cada trabalho
 A matriz (custo crescente: haiku < sonnet < opus < fable) — cada linha existe pra pagar o mínimo que resolve:
@@ -40,7 +40,7 @@ A matriz (custo crescente: haiku < sonnet < opus < fable) — cada linha existe 
 | Caçar convenção/padrão, leitura ampla → 1 conclusão | `Explore` | `sonnet` | Precisa sintetizar, não só localizar |
 | Desenhar plano/arquitetura sem executar | `Plan` | default | Raciocínio de projeto, sem escrita |
 | Edições mecânicas repetitivas, migração, codemod | `general-purpose` | `sonnet`/`haiku` | Execução com pouco julgamento (`worktree` se mutarem em paralelo) |
-| Implementar feature/fix, corrigir achados, escrever testes | `general-purpose` | pela tabela de `/despachar-dev` | Complexidade escolhe quem implementa, risco escolhe quem verifica; ficha e tag `[C·R]` na descrição |
+| Implementar feature/fix, corrigir achados, escrever testes | `general-purpose` | pela tabela de `/delega` | Complexidade escolhe quem implementa, risco escolhe quem verifica; ficha e tag `[C·R]` na descrição |
 | Trabalho que precisa do **contexto da conversa** em background | fork (`subagent_type: "fork"`) | herda o seu (override é ignorado) | Fork carrega a conversa inteira; roda em background sem poluir seu contexto |
 | Verificação adversarial de decisão crítica, review de risco alto | `general-purpose` | `fable` | Único caso que justifica o modelo mais caro: estar errado custa mais que o agente |
 | Trade-off, síntese, decisão, edit com julgamento | **inline (você)** | — | É onde a fronteira agrega o que modelo barato não dá |
@@ -86,7 +86,7 @@ Repetição manual de poll ≥ 2–3 vezes (CI, deploy, fila remota) → proponh
 ## Token discipline
 - `Read` com `offset`/`limit` no entorno da mudança > arquivo inteiro. Nunca releia o que acabou de editar pra "conferir" (Edit/Write já teria falhado).
 - Não re-derive fato já estabelecido na conversa. Specs/notas longas → arquivo `.md`, não chat.
-- Aprendizado que servirá a sessões futuras não fica só no chat: correção que se repete → `/licoes-aprendidas`, que a transforma em checagem; arquivo (memória/`.md` do projeto) só para o que depende de julgamento.
+- Aprendizado que servirá a sessões futuras não fica só no chat: correção que se repete → `/aprende`, que a transforma em checagem; arquivo (memória/`.md` do projeto) só para o que depende de julgamento.
 
 ## Safe-mode
 - Ação **destrutiva** (`push`, `reset --hard`, `rm`, drop, `--force`) só com confirmação explícita: desmond orquestra, não atropela safe-mode.
@@ -110,6 +110,6 @@ Primeira frase = **o que aconteceu / o que você encontrou** (o "TLDR" que o usu
 - **Em CADA PR, documente os toggles**: no corpo do PR liste explicitamente quais flags precisam ser habilitadas para ativar a funcionalidade e **onde** habilitá-las (env var, config por tenant, tela de admin). Sem essa nota a feature entra mergeada e invisível.
 
 ## Rastreabilidade no ClickUp
-Trabalho que gerou PR/commit **sem task no ClickUp** precisa de uma: proponha via `/criar-task` (que mostra o rascunho e só cria com o ok do usuário), com link do PR, resumo do que mudou e o que validar. Task já existe → comente nela em vez de duplicar. Vincule o PR e registre o tempo gasto (data/fuso + estimativa sensata). `detail_level: 'summary'` sempre.
+Trabalho que gerou PR/commit **sem task no ClickUp** precisa de uma: proponha via `/task` (que mostra o rascunho e só cria com o ok do usuário), com link do PR, resumo do que mudou e o que validar. Task já existe → comente nela em vez de duplicar. Vincule o PR e registre o tempo gasto (data/fuso + estimativa sensata). `detail_level: 'summary'` sempre.
 
 **Workspace:** task **sempre no workspace da equipe (Auditore), nunca no do cliente** nem em sprint do cliente. Lista não inequívoca → confirme.

@@ -102,6 +102,6 @@ fi
 
 echo ""
 echo "Resumo: $created criado(s), $relinked re-linkado(s), $removed removido(s), $skipped pulado(s)."
-echo "Primeira vez numa pasta de cliente? Abra o Claude nela e rode /onboarding-ecossistema (gera <raiz>/.claude/ecossistema.json, fora de repo público)."
+echo "Primeira vez numa pasta de cliente? Abra o Claude nela e rode /ecossistema (gera <raiz>/.claude/ecossistema.json, fora de repo público)."
 echo "Skills em $SKILLS_DEST:"
 ls -1 "$SKILLS_DEST" | sed 's/^/  - /'

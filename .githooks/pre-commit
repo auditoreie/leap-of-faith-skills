@@ -10,7 +10,7 @@
 set -uo pipefail
 
 REPO_DIR="$(git rev-parse --show-toplevel)"
-SCAN="$REPO_DIR/skills/engenharia/validar-skill/scripts/scan.sh"
+SCAN="$REPO_DIR/skills/engenharia/valida/scripts/scan.sh"
 
 if [[ ! -x "$SCAN" ]]; then
   echo "pre-commit: scanner não encontrado em $SCAN — pulando." >&2

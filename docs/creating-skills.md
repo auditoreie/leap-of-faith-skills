@@ -39,7 +39,7 @@ skills/
 
 Tema novo é permitido — crie a pasta e justifique no PR. O `install.sh` recursa em
 `skills/**/SKILL.md` em qualquer profundidade, e o nome instalado é o **basename da pasta da skill**
-(`skills/gestao/release/gerar-release/` instala como `gerar-release`). Nomes precisam ser únicos no repo.
+(`skills/gestao/release/` instala como `/release`). Nomes precisam ser únicos no repo.
 
 ## Anatomia da SKILL.md
 
@@ -95,10 +95,10 @@ Use <quando|para|antes de|ao> <situação>. <O que faz, em uma frase>. <Gatilhos
 description: Ajuda com rebase.
 
 # bom
-description: Use para rebasear ou atualizar sua branch sem perder trabalho. Cria backup ref, pede confirmação, resolve conflitos lendo os dois lados e revalida. Gatilhos "rebase", "atualiza minha branch com a dev", "resolve os conflitos do rebase". NÃO use para merge, cherry-pick nem PR de release (isso é /gerar-release).
+description: Use para rebasear ou atualizar sua branch sem perder trabalho. Cria backup ref, pede confirmação, resolve conflitos lendo os dois lados e revalida. Gatilhos "rebase", "atualiza minha branch com a dev", "resolve os conflitos do rebase". NÃO use para merge, cherry-pick nem PR de release (isso é /release).
 ```
 
-A `validar-skill` bloqueia descrição nova ou alterada que passe de 400 caracteres, não comece com
+A `/valida` bloqueia descrição nova ou alterada que passe de 400 caracteres, não comece com
 `Use ` ou não traga `NÃO use`.
 
 ### Progressive disclosure
@@ -161,7 +161,7 @@ aceito ou use um parser da biblioteca padrão.
 2. Instale e teste de verdade: `./install.sh`, abra um projeto, invoque a skill algumas vezes.
 3. Itere com base no uso real — principalmente na `description`, que só se calibra vendo a skill
    disparar (ou não) nas situações certas.
-4. **Rode o gate antes do PR:** `/validar-skill` (ou `./skills/engenharia/validar-skill/scripts/scan.sh`).
+4. **Rode o gate antes do PR:** `/valida` (ou `./skills/engenharia/valida/scripts/scan.sh`).
 5. Abra o PR. Veja [CONTRIBUTING.md](../CONTRIBUTING.md) pro fluxo de fork e review.
 
 ## Antipadrões
