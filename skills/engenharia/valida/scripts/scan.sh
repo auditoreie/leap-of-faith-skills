@@ -254,7 +254,7 @@ while IFS= read -r f; do
   head -1 "$f" | grep -q '^---$' || block "$f — frontmatter ausente (arquivo precisa começar com '---')."
   grep -qE '^description:[[:space:]]*.+' "$f" \
     || block "$f — campo 'description' ausente (é o que faz o Claude escolher a skill)."
-  declared="$(grep -m1 -E '^name:' "$f" | sed 's/^name:[[:space:]]*//;s/[[:space:]]*$//')"
+  declared="$(fm_raw name < "$f" | sed -n '1{s/^name:[[:space:]]*//;s/[[:space:]]*$//;p;}')"
   check_name "$f" "$declared"
   if [[ -n "$declared" && "$declared" != "$dir_name" ]]; then
     block "$f — 'name: $declared' difere da pasta '$dir_name'; o symlink usa a pasta."

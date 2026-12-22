@@ -114,6 +114,11 @@ nome frontend-designer 1 "fora do padrão" "exceção vale só para o nome exato
 nome frontend-design 0 "0 bloqueio(s)" "frontend-design passa"
 nome juiz 0 "0 bloqueio(s)" "nome de uma palavra passa"
 
+mkdir -p skills/engenharia/ok
+printf -- '---\n%s\n---\n\nname: ok\nToken discipline. Safe-mode.\n' "$boa" > skills/engenharia/ok/SKILL.md
+roda skills/engenharia/ok
+espera "name só no corpo não vale" 1 "campo 'name' ausente"
+
 echo ""
 if [[ "$fails" -gt 0 ]]; then
   echo "$fails teste(s) falharam."

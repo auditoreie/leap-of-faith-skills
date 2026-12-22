@@ -88,7 +88,7 @@ removed=0
 broken=()
 for link in "$SKILLS_DEST"/*; do
   [[ -L "$link" && ! -f "$link/SKILL.md" ]] || continue
-  [[ "$(readlink "$link")" == "$REPO_DIR/"* ]] || continue
+  [[ "$(readlink "$link")" == "$SKILLS_SRC/"* ]] || continue
   broken+=("$link")
 done
 if [[ ${#broken[@]} -gt 0 ]]; then
