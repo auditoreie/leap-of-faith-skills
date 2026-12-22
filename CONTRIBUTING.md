@@ -36,16 +36,16 @@ git fetch upstream && git checkout -b feat/minha-skill upstream/main
 ./install.sh
 
 # 5. Rode o gate de validação quando quiser conferir antes do commit
-./skills/engenharia/validar-skill/scripts/scan.sh
+./skills/engenharia/valida/scripts/scan.sh
 
 # 6. Commit (conventional commits, uma linha) e PR pro upstream
-git commit -m "feat(skill/minha-skill): resumo em uma linha"
+git commit -m "feat(skill/nome): resumo em uma linha"
 git push origin feat/minha-skill
 ```
 
 ## O gate é obrigatório e automático
 
-Todo commit passa pela `validar-skill` antes de entrar — o `install.sh` configura um hook de
+Todo commit passa pela `/valida` antes de entrar — o `install.sh` configura um hook de
 `pre-commit` que roda o scanner sobre os arquivos em stage. **Bloqueio aborta o commit.** Ressalva
 passa e aparece no review.
 
@@ -61,19 +61,18 @@ O PR precisa passar com veredicto **APROVADO** ou **APROVADO COM RESSALVAS**. Bl
 e se o bloqueio for credencial, **revogue a chave** antes de qualquer outra coisa: o histórico do git
 preserva o valor, então apagar do arquivo não resolve.
 
-`--no-verify` existe, mas usar significa que você contornou o gate conscientemente — explique no PR
-por quê. Contribuição com bypass não documentado é rejeitada.
+Agente nunca usa `--no-verify`; emergência é decisão de uma pessoa, explicada no PR. Contribuição com bypass não documentado é rejeitada.
 
 ## O que faz uma contribuição ser aceita
 
 - [ ] Resolve um problema que aparece em **mais de um projeto**
 - [ ] Segue a estrutura de [docs/creating-skills.md](docs/creating-skills.md)
-- [ ] `description` com gatilhos literais e fronteira negativa ("NÃO use para…")
+- [ ] `description` começa com `Use <situação>`, tem até 400 caracteres, gatilhos literais e "NÃO use para…"
 - [ ] Declara **Token discipline** e **Safe-mode**
 - [ ] `SKILL.md` ≤ 150 linhas, detalhe em lazy-load
 - [ ] Zero segredo, zero dado de cliente, zero path absoluto de máquina
 - [ ] Foi **usada de verdade** pelo menos algumas vezes antes do PR
-- [ ] Passa na `validar-skill`
+- [ ] Passa na `/valida`
 
 Contribuição de correção também conta: um passo que quebrou porque a API mudou, uma `description`
 que dispara na hora errada, um exemplo que não funciona mais. Isso é manutenção, e é o que mantém o
@@ -98,7 +97,7 @@ Backlog aberto — pegue uma, ou proponha outra. Ideias que servem a mais gente 
 - `onboarding-repo` — guia de primeiros passos gerado a partir da estrutura real do repositório
 
 **integracoes/**
-- Referência curada de qualquer API com documentação espalhada — o padrão da `meta-waba`: consolida o
+- Referência curada de qualquer API com documentação espalhada — o padrão da `/whatsapp`: consolida o
   que exigiria dezenas de páginas, com os erros reais e as pegadinhas que a doc oficial não conta
 - `supabase`, `stripe`, `aws-s3`, `google-workspace` — mesma ideia, outros ecossistemas
 
