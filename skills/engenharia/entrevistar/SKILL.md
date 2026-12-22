@@ -1,17 +1,6 @@
 ---
 name: entrevistar
-description: >-
-  Entrevista o usuário em rodadas sobre um plano, decisão ou ideia até que nenhuma premissa fique
-  implícita: mapeia o tema como árvore de decisões, pergunta a cada rodada só a fronteira (o que já
-  pode ser decidido), numera as perguntas com a recomendação na frente para que "sim" aceite a
-  recomendação, resolve sozinha com a codebase o que é fato e deixa com o usuário só o que é
-  decisão, e para quando a fronteira esvazia e o usuário confirma o entendimento. É a primitiva de
-  perguntas do repositório: /spec, criar-task, desmond e qualquer skill que precise fechar decisões
-  chamam esta. Use quando o usuário disser "me entrevista", "stress-test esse plano", "fecha as
-  decisões antes de codar", "/entrevistar <tema>", "grill me", "interview me", ou quando uma
-  tarefa tiver mais de uma decisão em aberto. NÃO use para executar o plano (isso vem depois da
-  confirmação), para escrever a spec em si (isso é /spec, que chama esta), nem para pergunta única
-  com default óbvio (assuma, declare e siga).
+description: Use antes de codar um plano com decisões em aberto, para fechá-las. Entrevista em rodadas, com recomendação em cada pergunta, até não sobrar premissa implícita. Gatilhos "me entrevista sobre esse plano", "stress-test esse plano", "grill me". NÃO use para escrever a spec (isso é /spec) nem para pergunta única com default óbvio.
 ---
 
 # entrevistar
@@ -23,6 +12,8 @@ compartilhado. Quem chama recebe a tabela de decisões e segue (spec, task, plan
 
 **Alvo:** `$ARGUMENTS` — o tema (`migrar o envio de e-mail para fila`); vazio usa o assunto da
 conversa.
+
+**Também aciona com:** "fecha as decisões antes de codar", "interview me", `/entrevistar <tema>`, tarefa com mais de uma decisão em aberto. É a primitiva de perguntas de /spec, criar-task e desmond. **Não é para:** executar o plano (isso vem depois da confirmação).
 
 ## Token discipline
 

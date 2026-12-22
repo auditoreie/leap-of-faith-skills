@@ -1,6 +1,6 @@
 ---
 name: project-ledger
-description: Orchestrates engineering decisions (ADRs versioned in git) and active work (local non-versioned tasks) for any project. Use when the user asks to start a new task, close a task, record an architectural decision, bootstrap a project's ledger, sync tasks to Notion/ClickUp, or check the current status of tasks/ADRs. Also triggers when the user says "registrar decisão", "abrir task", "fechar task", "gerar ADR", "sincronizar com Notion/ClickUp", or similar. Avoid invoking for one-off code edits that don't represent a decision. NÃO use para criar task no ClickUp com discovery (isso é /criar-task).
+description: Use para registrar uma decisão como ADR ou abrir e fechar task local. Versiona os ADRs no git, mantém o trabalho ativo em tasks fora dele e sincroniza com Notion ou ClickUp. Gatilhos "registra como ADR", "registrar decisão", "gerar ADR", "fechar task". NÃO use para edição pontual sem decisão nem para criar task no ClickUp (isso é /criar-task).
 ---
 
 # project-ledger
@@ -11,6 +11,8 @@ A two-layer engineering ledger:
 - **Tasks** → local-only under `.claude/tasks/` (gitignored). Mutable working log of in-progress work. When a task closes, it produces an ADR.
 
 The goal is twofold: (a) onboard quickly to a project by reading ADRs, and (b) implement without conflicting with prior decisions or legacy code.
+
+**Também aciona com:** "abrir task", "sincronizar com Notion/ClickUp", "bootstrap do ledger", "status das tasks e ADRs", `/project-ledger init`.
 
 ## Subcommands
 
