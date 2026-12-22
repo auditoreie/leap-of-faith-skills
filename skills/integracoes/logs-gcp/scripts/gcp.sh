@@ -82,11 +82,23 @@ case "$sub" in
     printf '%s\n' "$out" | head -"$((limit+2))"
     ;;
   erros)
-    period="PERIOD_1_DAY"
-    case "$since" in *h) [[ "${since%h}" -le 1 ]] && period="PERIOD_1_HOUR" || period="PERIOD_6_HOURS";; 1d) period="PERIOD_1_DAY";; *d) period="PERIOD_1_WEEK";; 30d) period="PERIOD_30_DAYS";; esac
+    # A API só aceita cinco períodos fixos, sempre até agora; vai o menor que cobre o --since.
+    # https://docs.cloud.google.com/error-reporting/reference/rest/v1beta1/QueryTimeRange
+    [[ "$since" =~ ^([0-9]{1,6})([mhd])$ ]] || { echo "--since inválido para erros: '$since' (use minutos, horas ou dias: 30m, 6h, 7d)" >&2; exit 2; }
+    minutes=$((10#${BASH_REMATCH[1]}))
+    case "${BASH_REMATCH[2]}" in h) minutes=$((minutes * 60));; d) minutes=$((minutes * 1440));; esac
+    if   (( minutes == 0 ));     then echo "--since inválido para erros: '$since' (precisa ser maior que zero)" >&2; exit 2
+    elif (( minutes <= 60 ));    then period="PERIOD_1_HOUR";  covers=60
+    elif (( minutes <= 360 ));   then period="PERIOD_6_HOURS"; covers=360
+    elif (( minutes <= 1440 ));  then period="PERIOD_1_DAY";   covers=1440
+    elif (( minutes <= 10080 )); then period="PERIOD_1_WEEK";  covers=10080
+    elif (( minutes <= 43200 )); then period="PERIOD_30_DAYS"; covers=43200
+    else echo "--since $since passa do máximo do Error Reporting (30d)" >&2; exit 2
+    fi
+    wider=""; (( covers > minutes )) && wider=" (maior que o pedido, $since: a API não tem período igual)"
     url="https://clouderrorreporting.googleapis.com/v1beta1/projects/$project/groupStats?timeRange.period=$period&pageSize=${limit}&order=COUNT_DESC"
     [[ -n "$service" ]] && url="$url&serviceFilter.service=$service"
-    echo "== error reporting · $project/${service:-*} · $period"
+    echo "== error reporting · $project/${service:-*} · $period$wider"
     resp="$(curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" "$url")"
     printf '%s' "$resp" | python3 "$(dirname "${BASH_SOURCE[0]}")/grupos_erro.py"
     ;;
