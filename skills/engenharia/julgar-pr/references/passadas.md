@@ -41,7 +41,7 @@ Comentário que repete o código, narra a mudança, docstring inflada em helper 
 comentado, TODO sem dono ou issue, banner de seção em arquivo curto. Código: try/catch em caminho
 interno confiável, `any` para calar o compilador, null check em valor que o tipo já garante,
 código "para depois", configuração de valor que nunca muda. A sugestão não muda comportamento,
-salvo bug claro.
+salvo bug claro. Comentário que explica o porquê, com task, PR ou incidente, fica: não é achado.
 
 ## E. Afirmações do PR
 

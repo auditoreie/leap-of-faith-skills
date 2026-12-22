@@ -27,9 +27,9 @@ reescritos em português para o fluxo deste repositório (gate do próprio repo 
 contrato de convergência seguem o desenho do upstream. `templates/findings.exemplo.json` e este
 aviso são novos.
 
-## Regra "duas pelo mesmo motivo"
+## Regra "dois consertos no mesmo trecho"
 
-O trecho da seção "Rodadas" sobre reprovação repetida adapta a skill
+A regra, na seção "Rodadas", adapta a skill
 **principle-attack-the-premise**, do plugin pstack:
 
 - Fonte: https://github.com/cursor/plugins/blob/559923e0c8236ab1ca43d0ccf56a634248053548/pstack/skills/principle-attack-the-premise/SKILL.md

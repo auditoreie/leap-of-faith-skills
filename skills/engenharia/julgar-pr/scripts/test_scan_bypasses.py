@@ -22,8 +22,8 @@ def git(repo, *args):
     return subprocess.run(cmd, cwd=repo, env=ENV, check=True, capture_output=True).stdout
 
 
-def git_diff(before, after):
-    """Diff entre dois estados, cada um {caminho: conteúdo}."""
+def git_diff(before, after, *config):
+    """Diff entre dois estados, cada um {caminho: conteúdo}; config é "-c", "chave=valor"."""
     with tempfile.TemporaryDirectory() as repo:
         git(repo, "init", "-q")
         for files in (before, after):
@@ -34,7 +34,7 @@ def git_diff(before, after):
                 target.write_bytes(content.encode())
             git(repo, "add", "-Af")
             git(repo, "commit", "-qm", "x", "--allow-empty")
-        return git(repo, "diff", "-M", "HEAD~1", "HEAD")
+        return git(repo, *config, "diff", "-M", "HEAD~1", "HEAD")
 
 
 def scan(diff):
@@ -82,6 +82,19 @@ class AgentConfigTest(ScanTest):
     def test_caminho_com_acento_e_espaco(self):
         diff = git_diff({}, {".claude/skills/revisão geral/SKILL.md": "x\n"})
         self.assert_scan(diff, [(".claude/skills/revisão geral/SKILL.md:1", "agent-config", "criado")])
+
+    def test_prefixo_do_diff_configurado_por_quem_roda(self):
+        before = {"AGENTS.md": "um\n", ".github/workflows/ci.yml": "um\n"}
+        after = {"AGENTS.md": "dois\n", "CLAUDE.md": "", "src/a.ts": "x as any\n"}
+        expected = [
+            (".github/workflows/ci.yml:1", "agent-config", "apagado"),
+            ("AGENTS.md:1", "agent-config", "alterado"),
+            ("CLAUDE.md:1", "agent-config", "criado"),
+            ("src/a.ts:1", "type-bypass", "x as any"),
+        ]
+        for config in ("diff.noprefix=true", "diff.mnemonicPrefix=true"):
+            with self.subTest(config=config):
+                self.assert_scan(git_diff(before, after, "-c", config), expected)
 
     def test_todos_os_caminhos_da_lista(self):
         paths = """CLAUDE.md AGENTS.md GEMINI.md .claude/settings.json .codex/config.toml .grok/x .cursor/rules/a.mdc

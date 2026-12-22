@@ -54,12 +54,17 @@ def unquote(name: str) -> str:
     return raw.decode("utf-8", "replace")
 
 
+def strip_side(name: str) -> str:
+    """Tira o a/ ou b/ (ou i/, w/, c/, o/ de diff.mnemonicPrefix); com diff.noprefix não há o que tirar."""
+    return re.sub(r"^[abciow]/", "", name)
+
+
 class FileDiff:
     """O que o cabeçalho do diff diz de um arquivo. old ou new None: não existe naquele lado."""
 
     def __init__(self, header: str = "") -> None:
         # Arquivo vazio, binário ou só com troca de modo não traz ---/+++: sobra "a/X b/X", com X igual.
-        half = unquote(header[: (len(header) - 1) // 2])[2:] or None
+        half = strip_side(unquote(header[: (len(header) - 1) // 2])) or None
         self.old = self.new = half
         self.status = "alterado"
         self.line = 1
@@ -78,10 +83,10 @@ class FileDiff:
             self.old, self.new, self.status = None, unquote(line[8:]), "criado"
         elif line.startswith("--- "):
             name = unquote(line[4:])
-            self.old = None if name == "/dev/null" else name[2:]
+            self.old = None if name == "/dev/null" else strip_side(name)
         elif line.startswith("+++ "):
             name = unquote(line[4:])
-            self.new = None if name == "/dev/null" else name[2:]
+            self.new = None if name == "/dev/null" else strip_side(name)
 
     def touch(self, line: int) -> None:
         if not self.touched:

@@ -1,10 +1,6 @@
 ---
 name: julgar-pr
-description: >-
-  Use quando pedirem veredito num pull request: revisa com evidência em todo blocker, roda o gate do
-  repo e só publica no GitHub a review única se autorizado. Gatilhos: "julgar o PR", "/julgar-pr 123
-  [publicar]", "review com veredito", "revisa e posta no GitHub", "judge this PR". NÃO use para
-  olhar diff sem veredito (/code-review), escrever o fix, corrigir CI nem responder review.
+description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julgar o PR", "/julgar-pr 123 [publicar]", "review com veredito", "revisa e posta no GitHub", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
 ---
 
 # julgar-pr
@@ -132,11 +128,16 @@ recusado-aceito; senão, rebata uma vez com evidência nova e pare. Na rodada 3 
 vira fix, issue combinada ou escalada fora da thread. Aprove assim que o PR melhorar a saúde do
 código; 🟡 aberto nunca segura APPROVE.
 
-**Duas pelo mesmo motivo: não peça outro conserto.** Se um 🔴 repete a classe e o trecho de um 🔴 de
-rodada anterior, o suspeito é a premissa. Mantenha REQUEST_CHANGES com um 🔴 só para o trecho: a
-premissa que os consertos tinham em comum, em uma frase; como testá-la (o que se observaria se fosse
-falsa); e o pedido de redesenho ou corte de escopo. Sem acordo, a decisão sobe para o dono do PR.
-Vale já na rodada 2.
+**Dois consertos no mesmo trecho: não peça o terceiro.** Quem decide é o histórico, não a severidade
+nem quem achou. Vale para toda falha confirmada (entrada que dá resultado errado), já na rodada 2:
+
+- **Trecho:** a menor faixa de linhas que produz o resultado errado; a causa, não quem a chama.
+- **Conserto:** commit do PR com autoria posterior à abertura (`gh pr view $PR --json createdAt`).
+- **Conta:** `git log -s --format='%h %aI %s' -L<início>,<fim>:<arquivo> origin/<base>..HEAD`.
+
+Com dois ou mais consertos na lista, o suspeito é a premissa. O trecho recebe um único 🔴, com a frase
+que os consertos assumiam, como testá-la (o que se observaria se fosse falsa) e o pedido de redesenho
+ou corte de escopo. Os outros achados do PR seguem normais. Sem acordo, decide o dono do PR.
 
 ## Output
 
