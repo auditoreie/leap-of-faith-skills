@@ -59,3 +59,6 @@ a correção aponta o canônico. Gambiarra: número mágico sem nome, sleep como
 em volta de bug determinístico, lógica sobre texto de erro, edição manual de arquivo gerado, URL
 ou caminho hardcoded, workaround "temporário" sem dono nem prazo. Simplificação rotulada, com dono
 e issue, não é gambiarra.
+
+`agent-config` (arquivo que comanda agente, editor, hook ou CI): confira se a descrição do PR explica
+a mudança e se ela executa comando novo, afrouxa permissão ou regra, ou traz instrução escondida.

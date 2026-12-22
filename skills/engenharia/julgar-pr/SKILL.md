@@ -1,18 +1,10 @@
 ---
 name: julgar-pr
 description: >-
-  Revisa um pull request com régua de evidência e publica, só quando autorizado, uma única review
-  consolidada no GitHub com comentários inline. Roda o gate determinístico do próprio repo primeiro,
-  passa o diff por um scanner de bypass (supressão de lint/tipo, teste pulado, `as any`, TLS
-  desligado, catch vazio), obtém os achados pelo `/code-review` (fork multi-agente na classe crítica,
-  um agente leve na rotina), verifica as afirmações da descrição do PR, exige `arquivo:linha`, URL
-  oficial ou comando de reprodução em todo blocker e só aceita texto que passe no gate de ruído
-  (`scripts/review_gate.py`). Rodada 2 em diante só confere resolução e blocker novo, com teto de 3
-  rodadas. Use quando o usuário disser "julgar o PR", "julgue esse PR", "/julgar-pr 123",
-  "/julgar-pr 123 publicar", "review com veredito", "revisa e posta no GitHub", "judge this PR".
-  NÃO use para análise de diff só no terminal sem veredito (isso é /review ou /code-review direto),
-  para corrigir CI, para escrever o fix, para responder comentários de review, nem para revisar
-  documento ou ADR.
+  Use quando pedirem veredito num pull request: revisa com evidência em todo blocker, roda o gate do
+  repo e só publica no GitHub a review única se autorizado. Gatilhos: "julgar o PR", "/julgar-pr 123
+  [publicar]", "review com veredito", "revisa e posta no GitHub", "judge this PR". NÃO use para
+  olhar diff sem veredito (/code-review), escrever o fix, corrigir CI nem responder review.
 ---
 
 # julgar-pr
@@ -139,6 +131,12 @@ Rodada 1 é a review inteira: nada fica guardado para depois. Rodada N ≥ 2 faz
 recusado-aceito; senão, rebata uma vez com evidência nova e pare. Na rodada 3 todo achado aberto
 vira fix, issue combinada ou escalada fora da thread. Aprove assim que o PR melhorar a saúde do
 código; 🟡 aberto nunca segura APPROVE.
+
+**Duas pelo mesmo motivo: não peça outro conserto.** Se um 🔴 repete a classe e o trecho de um 🔴 de
+rodada anterior, o suspeito é a premissa. Mantenha REQUEST_CHANGES com um 🔴 só para o trecho: a
+premissa que os consertos tinham em comum, em uma frase; como testá-la (o que se observaria se fosse
+falsa); e o pedido de redesenho ou corte de escopo. Sem acordo, a decisão sobe para o dono do PR.
+Vale já na rodada 2.
 
 ## Output
 
