@@ -1,10 +1,6 @@
 ---
 name: licoes-aprendidas
-description: >-
-  Use quando um erro já corrigido volta, ou ao fechar branch, PR ou task: conta as ocorrências e
-  propõe a checagem que impede a próxima. Gatilhos: "de novo esse erro", "não quero corrigir isso
-  outra vez", "transforma isso em lint", "o que aprendemos com isso", "retro". NÃO use para
-  procurar bug num diff (/code-review) nem para achar a causa de um bug (/debug-causa-raiz).
+description: Use quando um erro já corrigido volta, ou ao fechar branch, PR ou task. Conta as ocorrências e propõe a checagem que impede a próxima. Gatilhos "de novo esse erro", "não quero corrigir isso outra vez", "transforma isso em lint", "o que aprendemos com isso", "retro". NÃO use para procurar bug num diff (isso é /code-review) nem a causa de um bug (isso é /debug-causa-raiz).
 ---
 
 # licoes-aprendidas
@@ -46,15 +42,18 @@ só sobrar uma ocorrência, diga que a contagem está incompleta em vez de concl
 1. **Receber o erro.** Correção do usuário, comentário de review, PR ou commit de conserto,
    incidente. Se veio um intervalo (branch, PR inteiro, N commits), extraia os candidatos dos
    commits de conserto, dos reverts e dos comentários de review que mudaram código, e leve ao passo
-   3 os que parecem se repetir, até três.
+   3 os que parecem se repetir ou caem na exceção de lá, até três.
 
 2. **Nomear a classe, não o caso.** Uma frase: "quando X, acontece Y". Ampla o bastante para pegar
    o próximo, estreita o bastante para uma checagem reconhecer. "Faltou atenção" não é classe.
 
 3. **Contar ocorrências, com prova.** Procure no histórico (`git log -G '<padrão>'`,
-   `git log -i --grep`), nas reviews e no código. Cada uma traz commit, PR ou `arquivo:linha`. O
-   mesmo conserto em cherry-pick, ou os vários arquivos de um commit só, contam uma vez. Código que
-   só parece com o erro não conta: confirme que ali Y acontece.
+   `git log -i --grep`), nas reviews e no código. Cada uma traz commit, PR ou `arquivo:linha`.
+   - **Conta uma vez cada:** falha vista e consertada, mesmo que várias no mesmo PR (dois consertos
+     seguidos do mesmo parser, cada um por uma entrada diferente, são duas); e linha ainda errada no
+     código de hoje, inclusive a irmã que o conserto esqueceu.
+   - **Não conta de novo:** cherry-pick, os vários arquivos de um commit e retoque do mesmo conserto
+     (formatação, nome, teste). Código só parecido também não: confirme que ali Y acontece.
    - **Menos de duas:** responda `Nada a criar: <motivo em uma linha>` e pare.
    - **Exceção, basta uma:** dinheiro, autorização, dado pessoal ou perda de dado.
 
@@ -75,7 +74,8 @@ só sobrar uma ocorrência, diga que a contagem está incompleta em vez de concl
    - Passa no de depois (`git show <conserto>:<arquivo>`). Se ainda acusa, separe: sobra do mesmo erro
      que o conserto não viu (caso novo, entra na contagem de hoje) ou falso positivo.
    - Quantos casos existem hoje. Zero ou poucos: conserte e valha para tudo. Muitos: **catraca**, só
-     linha ou arquivo alterado em relação à base, para falhar apenas quando a mudança acrescenta.
+     o que a mudança acrescenta em relação à base. Olhar o arquivo alterado inteiro é mais simples,
+     mas cobra caso antigo de quem só passou por ele; se escolher isso, diga.
    - Falso positivo: abra uma amostra (todos, se até 10; senão 10) e diga quantos são legítimos.
      Legítimo frequente pede padrão mais estreito ou degrau diferente; mudou o padrão, prove de novo.
      Exceção pontual fica na própria linha, com o motivo.
@@ -102,4 +102,4 @@ positivo <n de n>
 **Lição (para a task):** <uma frase>
 ```
 
-Sem repetição: `Nada a criar: <motivo em uma linha>`, com a ocorrência encontrada, e nada mais.
+Sem repetição nem exceção: `Nada a criar: <motivo em uma linha>`, com a ocorrência encontrada, e nada mais.
