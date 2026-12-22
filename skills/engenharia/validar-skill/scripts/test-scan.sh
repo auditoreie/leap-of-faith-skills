@@ -95,6 +95,13 @@ nova "sem 'Use ' bloqueia" 1 "não começa com 'Use '" "description: Investiga u
 nova "sem 'NÃO use' bloqueia" 1 "não traz 'NÃO use'" "description: Use quando algo quebrar."
 nova "descrição boa passa" 0 "VEREDICTO: APROVADO" "description: Use quando algo quebrar, antes de corrigir. NÃO use para revisão (isso é /review)."
 
+boa="description: Use quando algo quebrar. NÃO use para revisão."
+pii() { skill nova "$boa" "$1"; roda skills/engenharia/nova; espera "$2" "$3" "$4"; }
+pii "Documento 000.000.000-00" "CPF bloqueia" 1 "CPF (começa com"
+pii "Empresa 00.000.000/0000-00" "CNPJ bloqueia" 1 "CNPJ (começa com"
+pii "Fone +55 11 90000-0000" "telefone só avisa" 0 "Telefone com DDI — confirme"
+pii "Cartão 4000 0000 0000 0000" "cartão só avisa" 0 "Possível número de cartão — confirme"
+
 echo ""
 if [[ "$fails" -gt 0 ]]; then
   echo "$fails teste(s) falharam."

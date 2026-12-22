@@ -160,7 +160,7 @@ while IFS= read -r f; do
   fi
 done <<< "$files"
 
-# --- 3. credenciais no conteúdo (alta confiança = bloqueio) ----------------
+# --- 3. credenciais, CPF e CNPJ (alta confiança = bloqueio) ----------------
 
 # Formato: <rótulo>|<regex ERE>
 CRED_PATTERNS='
@@ -178,13 +178,13 @@ Chave da API Plane|plane_api_[A-Za-z0-9]{20,}
 Chave privada (bloco PEM)|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----
 JSON Web Token|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}
 Senha embutida em URL|[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]:@]{4,}@
+CPF|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}
+CNPJ|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}
 '
 
 # Ressalvas: padrões genéricos, alta taxa de falso positivo → não bloqueiam.
 SUSPECT_PATTERNS='
 Atribuição de segredo em literal|(password|passwd|secret|api_?key|access_token|client_secret)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{12,}["'"'"']
-CPF|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}
-CNPJ|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}
 Possível número de cartão|(4[0-9]{3}|5[1-5][0-9]{2})[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}
 Telefone com DDI|\+55[[:space:]]?[0-9]{2}[[:space:]]?9?[0-9]{4}-?[0-9]{4}
 Caminho absoluto de máquina|/(Users|home)/[a-zA-Z0-9._-]+/

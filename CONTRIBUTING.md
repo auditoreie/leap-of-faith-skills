@@ -61,8 +61,7 @@ O PR precisa passar com veredicto **APROVADO** ou **APROVADO COM RESSALVAS**. Bl
 e se o bloqueio for credencial, **revogue a chave** antes de qualquer outra coisa: o histórico do git
 preserva o valor, então apagar do arquivo não resolve.
 
-`--no-verify` existe, mas usar significa que você contornou o gate conscientemente — explique no PR
-por quê. Contribuição com bypass não documentado é rejeitada.
+Agente nunca usa `--no-verify`; emergência é decisão de uma pessoa, explicada no PR. Contribuição com bypass não documentado é rejeitada.
 
 ## O que faz uma contribuição ser aceita
 

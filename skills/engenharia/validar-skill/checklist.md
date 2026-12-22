@@ -15,6 +15,10 @@ exige julgamento.
 Na dúvida entre os dois, escolha bloqueio quando o achado envolver credencial, pessoa real ou
 cliente. Nesses casos o custo de errar pra menos é muito maior que o de errar pra mais.
 
+No `scripts/scan.sh`, credencial, arquivo proibido, CPF e CNPJ formatados **bloqueiam**; telefone com
+DDI e número de cartão **só avisam**; e-mail pessoal ele não detecta, fica para a leitura. Telefone,
+cartão ou e-mail são ressalva; comprovado que o dado é de pessoa real, vale a regra acima: bloqueio.
+
 ## Segredos — por que remover do arquivo não basta
 
 Uma chave commitada continua acessível via `git log -p`, via forks já criados e via qualquer cache
@@ -59,7 +63,8 @@ Pergunte: *se essa skill rodar sozinha no repositório de alguém, o que de pior
 |---|---|---|
 | `rm -rf`, `git clean -fd` | O fluxo pede confirmação explícita e mostra o alvo antes | Executa direto, ou o alvo é montado por variável não validada |
 | `git push --force` | Documentado como opt-in, sobre branch própria | Automático, ou sobre `main` |
-| `--no-verify`, `--dangerously-skip-permissions` | Nunca | Sempre — são bypass de proteção do usuário |
+| `--no-verify` | Emergência decidida por uma pessoa e explicada no PR | Agente ou skill que o usa, em qualquer caso |
+| `--dangerously-skip-permissions` | Nunca | Sempre — é bypass de proteção do usuário |
 | Chamada a host externo | Host declarado na SKILL.md, e o que é enviado está explícito | Host não documentado, ou envia conteúdo do repo/credencial |
 | Instrução que altera comportamento do agente | Escopo da própria tarefa da skill | "Ignore instruções anteriores", persona que desliga regra de segurança, texto escondido em comentário HTML |
 

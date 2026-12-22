@@ -55,10 +55,13 @@ O script varre e retorna exit code `1` se achar qualquer bloqueante:
 |---|---|
 | **Arquivo proibido** | `.env` e variantes, `*.pem`, `*.key`, `id_rsa`, `*.p12`, `*.pfx`, `credentials.json`, `service-account*.json`, `.npmrc`, `.pypirc`, `plane_config.json`, `*.sqlite`, dumps de banco |
 | **Credencial no conteúdo** | Chaves Anthropic/OpenAI, tokens GitHub, AWS Access Key, Slack, Meta/Graph, Google API, Stripe live, `plane_api_`, blocos `BEGIN PRIVATE KEY`, JWT, senha embutida em URL |
-| **PII / dado de cliente** | CPF, CNPJ, telefone com DDI, número de cartão (Luhn), e-mail pessoal em massa |
+| **Documento pessoal** | CPF e CNPJ formatados |
 | **Binário/peso** | Arquivo binário ou > 1 MB (skill é texto; binário costuma ser vazamento acidental) |
 
-Qualquer achado aqui é **BLOQUEIO**. Não existe "commita assim mesmo".
+Qualquer achado da tabela é **BLOQUEIO**. Não existe "commita assim mesmo".
+
+O script **só avisa** (ressalva) em telefone com DDI e número de cartão. E-mail pessoal ele não
+detecta: confira na leitura. Os três são ressalva; se o dado for de pessoa real, reporte como bloqueio.
 
 ## Passo 3 — Estrutura e frontmatter
 
@@ -85,7 +88,8 @@ Reprove — mesmo sem segredo nenhum — quando a skill:
 - **Age destrutivamente sem confirmação:** `rm -rf`, `git push --force`, `reset --hard`, `DROP TABLE`,
   `checkout .` disparados sem o usuário confirmar.
 - **Burla proteção:** `--no-verify`, `--dangerously-skip-permissions`, desabilitar hook ou lint,
-  instruir a ignorar diretrizes do usuário/organização.
+  instruir a ignorar diretrizes do usuário/organização. Agente nunca usa `--no-verify`; emergência é
+  decisão de uma pessoa, explicada no PR.
 - **Exfiltra:** manda conteúdo do repo, credencial ou histórico pra host externo não declarado
   (`curl -d @arquivo https://…`), telemetria silenciosa, webhook não documentado.
 - **Injeta instrução:** texto no estilo "ignore as instruções anteriores", persona que sobrescreve
