@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Use para registrar uma decisão como ADR ou abrir e fechar task local. Versiona os ADRs no git, mantém o trabalho ativo em tasks fora dele e sincroniza com Notion ou ClickUp. Gatilhos "registra como ADR", "registrar decisão", "gerar ADR", "fechar task". NÃO use para edição pontual sem decisão nem para criar task no ClickUp (isso é /task).
+description: Use para registrar decisão técnica como ADR ou abrir e fechar task local. Versiona os ADRs no git, mantém o trabalho ativo em tasks fora dele e sincroniza com Notion ou ClickUp. Gatilhos "registra como ADR", "registrar decisão", "gerar ADR", "fechar task". NÃO use para ADR de hotel (diária média), edição pontual sem decisão nem criar task no ClickUp (isso é /task).
 ---
 
 # adr
@@ -12,7 +12,7 @@ A two-layer engineering ledger:
 
 The goal is twofold: (a) onboard quickly to a project by reading ADRs, and (b) implement without conflicting with prior decisions or legacy code.
 
-**Também aciona com:** "abrir task", "sincronizar com Notion/ClickUp", "bootstrap do ledger", "status das tasks e ADRs", `/adr init`.
+**Também aciona com:** "abrir task local", "sincronizar com Notion/ClickUp", "bootstrap do ledger", "status das tasks e ADRs", `/adr init`.
 
 ## Subcommands
 

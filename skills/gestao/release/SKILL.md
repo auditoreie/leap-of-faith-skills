@@ -1,6 +1,6 @@
 ---
 name: release
-description: Use para fazer o PR de release ou ver o que vai para produção. Monta o changelog dos PRs com as tasks do ClickUp e confere os feature toggles no diff. Gatilhos "monta a release", "release notes", "o que vai nessa release", "preencher esse PR" de release. NÃO use para revisar um PR (isso é /juiz) nem mudar task.
+description: Use para fazer o PR de release ou ver o que vai para produção. Monta o changelog dos PRs com as tasks do ClickUp e confere os feature toggles no diff. Gatilhos "monta a release", "release notes", "o que vai nessa release", "preencher esse PR" de release. NÃO use para revisar um PR (isso é /juiz) nem para mudar status de task no ClickUp.
 ---
 
 # release

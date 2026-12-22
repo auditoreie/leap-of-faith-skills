@@ -26,7 +26,7 @@ cd leap-of-faith-skills
 git remote add upstream git@github.com:auditoreie/leap-of-faith-skills.git
 
 # 2. Branch a partir da main atualizada
-git fetch upstream && git checkout -b feat/minha upstream/main
+git fetch upstream && git checkout -b feat/minha-skill upstream/main
 
 # 3. Escreva seguindo docs/creating-skills.md
 #    skills/<tema>/<nome>/SKILL.md
@@ -40,7 +40,7 @@ git fetch upstream && git checkout -b feat/minha upstream/main
 
 # 6. Commit (conventional commits, uma linha) e PR pro upstream
 git commit -m "feat(skill/nome): resumo em uma linha"
-git push origin feat/minha
+git push origin feat/minha-skill
 ```
 
 ## O gate é obrigatório e automático

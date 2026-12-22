@@ -1,6 +1,6 @@
 ---
 name: celular
-description: Use para testar app num Android físico Xiaomi ou Poco sem chip. Instala APK, liga a Acessibilidade, controla a tela e lê o logcat. Gatilhos "testa no celular", "instalar APK no celular", "USER_RESTRICTED", "adb shell input não funciona". NÃO use para emulador, iOS ou aparelho com chip (adb padrão basta).
+description: Use para testar app num Android físico Xiaomi ou Poco sem chip. Instala APK, liga a Acessibilidade, controla a tela e lê o logcat. Gatilhos "testa no celular", "testar no aparelho", "instalar APK no celular", "USER_RESTRICTED", "adb shell input não funciona". NÃO use para emulador, iOS ou aparelho com chip (adb padrão basta).
 ---
 
 # celular

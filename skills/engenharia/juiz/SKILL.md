@@ -1,6 +1,6 @@
 ---
 name: juiz
-description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julga o PR 123", "passa no juiz", "/juiz 123 publicar", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
+description: Use quando pedirem veredito num pull request. Revisa com evidência em todo blocker, roda o gate do repo e só publica no GitHub, numa review única, se autorizado. Gatilhos "julga o PR 123", "passa no juiz", "revisa e posta no GitHub", "/juiz 123 publicar", "judge this PR". NÃO use para olhar diff sem veredito (isso é /code-review), escrever o fix, corrigir CI nem responder review.
 ---
 
 # juiz
@@ -98,7 +98,7 @@ mate por falta de evidência, rebaixe por falta de impacto.
 Leia `references/contrato-findings.md` agora. Escreva em português com acentuação completa, salvo
 pedido de outro idioma; tokens de veredito, identificadores e saída de ferramenta ficam literais.
 Grave o `findings.json` fora do repositório: no diretório de rascunho da sessão, se houver, senão
-em `${TMPDIR:-/tmp}/julgar-pr/<pr>/`. `templates/findings.exemplo.json` passa no gate; use de molde.
+em `${TMPDIR:-/tmp}/juiz/<pr>/`. `templates/findings.exemplo.json` passa no gate; use de molde.
 
 ## Passo 6 — Gate
 

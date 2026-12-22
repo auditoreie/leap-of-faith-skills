@@ -122,11 +122,11 @@ Graph, upload resumable, verificação de HMAC).
 Pra customizar uma skill **só na sua máquina**, não edite o symlink — clone a skill:
 
 ```bash
-cp -r ~/leap-of-faith-skills/skills/gestao/adr ~/.claude/skills/project-ledger-local
+cp -r ~/leap-of-faith-skills/skills/gestao/adr ~/.claude/skills/adr-local
 rm ~/.claude/skills/adr   # remove o symlink
 ```
 
-Edite `~/.claude/skills/project-ledger-local/` à vontade. Pra voltar ao compartilhado, rode
+Edite `~/.claude/skills/adr-local/` à vontade. Pra voltar ao compartilhado, rode
 `install.sh` de novo.
 
 Se a customização for útil pra mais gente, melhor mandar de volta como PR do que manter um fork

@@ -15,6 +15,7 @@ sessão, ele vira um arquivo que o agente carrega quando precisa e ignora quando
 leap-of-faith-skills/
 ├── skills/
 │   ├── engenharia/               ← como o agente trabalha
+│   │   ├── celular/         teste de app em Android físico Xiaomi sem chip
 │   │   ├── audita/          código morto, duplicação e ciclos num escopo TypeScript
 │   │   ├── investiga/       bug até a causa raiz antes de qualquer fix
 │   │   ├── coolify/         deploy no Coolify (OCI) com rollback por SHA
@@ -72,6 +73,7 @@ precisam ser únicos.
 | **`/delega`** | Escolhe o modelo do subagente de desenvolvimento por complexidade (C1–C3) e risco (R1–R2), mostra a ficha de despacho e mede o custo por classe (`scripts/custo.py`). `desmond` usa esta tabela. |
 | **`/coolify`** | Serviço no Coolify da Auditore (OCI, ARM): imagem no GitHub Actions → GHCR → webhook, health check que testa o banco e rollback por SHA. |
 | **`frontend-design`** | Direção visual intencional ao construir ou refazer UI. Skill da Anthropic sem alteração (Apache 2.0, ver `NOTICE.md`). |
+| **`/celular`** | Testa app num Android físico Xiaomi/HyperOS sem chip: instala APK, liga a Acessibilidade, controla a tela e separa os toques no logcat. Não vale para emulador nem iOS. |
 
 ### gestao
 

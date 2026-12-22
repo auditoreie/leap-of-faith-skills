@@ -1,6 +1,6 @@
 ---
 name: entrevista
-description: Use antes de codar um plano com decisões em aberto, para fechá-las. Entrevista em rodadas, com recomendação em cada pergunta, até não sobrar premissa implícita. Gatilhos "me entrevista sobre esse plano", "stress-test esse plano", "grill me". NÃO use para escrever a spec (isso é /spec) nem para pergunta única com default óbvio.
+description: Use para fechar com o usuário as decisões abertas de um plano, antes de codar. Entrevista em rodadas, com recomendação em cada pergunta, até não sobrar premissa implícita. Gatilhos "me entrevista sobre esse plano", "fecha as decisões", "stress-test esse plano", "grill me", "interview me". NÃO use para escrever a spec (isso é /spec) nem para pergunta única com default óbvio.
 ---
 
 # entrevista
@@ -60,7 +60,7 @@ conversa.
 | Situação | Faça |
 |---|---|
 | Pergunta que conversa não resolve ("como deve parecer", "como deve se comportar na mão") | Pare de perguntar. Proponha um protótipo descartável e volte com a resposta curta |
-| Mais de três rodadas ou dezenas de perguntas | O tema é grande demais. Proponha cortar em partes com destino próprio e /entrevista uma por vez |
+| Mais de três rodadas ou dezenas de perguntas | O tema é grande demais. Proponha cortar em partes com destino próprio e entreviste uma por vez |
 | Usuário responde "de acordo" a tudo, rodada após rodada | Diga isso. Peça que conteste pelo menos a recomendação que ele menos entendeu |
 | Uma resposta contradiz decisão anterior | Mostre as duas e pergunte qual vale |
 
