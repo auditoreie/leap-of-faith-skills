@@ -25,7 +25,7 @@ Regra única: **nenhuma correção antes de entender a causa.** Fix de sintoma �
 - Dados de produção são somente leitura. Nenhum `update`, `delete` ou script contra banco de produção sai desta skill; se a correção exigir dado, vira plano em `/migracao-segura-prisma-mongo`.
 - Instrumentação temporária sai antes do commit, ou vira log estruturado deliberado com nível certo.
 - Teste que falha vem **antes** do fix. Sem framework aplicável, um script de reprodução mínimo vale, e fica registrado no diagnóstico.
-- Terceira tentativa falha → pare e questione o desenho com o usuário. Não existe quarta tentativa sem essa conversa.
+- Dois fixes falharam pela mesma premissa (ou no mesmo trecho) → pare. Não existe terceiro sem escrever em uma frase o que os dois assumiam, testar essa frase e levar o desenho ao usuário. É a mesma régua da `/julgar-pr`.
 
 ## Fallback
 
@@ -46,11 +46,11 @@ Sem reprodução local, sem auth no GCP (`! gcloud auth login`) ou sem `gh`: sig
 
 4. **Fase 4 — fix.** Teste que falha reproduzindo o caso (`/rodar-testes` decide a camada) → um único fix na causa → teste passa, vizinhos passam, sintoma sumiu no ambiente onde apareceu. Nada de "já que estou aqui". Refactor é outro PR.
 
-5. **Fase 4½ — arquitetura.** Três fixes falharam, ou cada fix revela acoplamento novo em outro lugar, ou o fix "exige refatorar tudo": o problema é de desenho. Pare, resuma a evidência e leve ao usuário. Saída típica: ADR via `project-ledger` ou task via `/criar-task`, não código.
+5. **Fase 4½ — arquitetura.** Dois fixes falharam pela mesma premissa, ou cada fix revela acoplamento novo em outro lugar, ou o fix "exige refatorar tudo": o problema é de desenho. Pare, escreva a premissa e o que a testou, resuma a evidência e leve ao usuário. Saída típica: ADR via `project-ledger` ou task via `/criar-task`, não código.
 
 ## Sinais de que está errando
 
-Pensou "quick fix por enquanto", "vou tentar mudar X e ver", "mudo várias coisas e rodo os testes", "não entendi direito mas isso deve resolver", "mais uma tentativa" depois de duas falhas → volte à fase 1. O usuário dizendo "isso não está acontecendo?", "para de chutar", "estamos travados?" significa o mesmo.
+Pensou "quick fix por enquanto", "vou tentar mudar X e ver", "mudo várias coisas e rodo os testes", "não entendi direito mas isso deve resolver", "mais uma tentativa" depois de um fix que falhou → volte à fase 1; depois de dois, fase 4½. O usuário dizendo "isso não está acontecendo?", "para de chutar", "estamos travados?" significa o mesmo.
 
 ## Output
 

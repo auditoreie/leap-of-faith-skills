@@ -86,7 +86,7 @@ Repetição manual de poll ≥ 2–3 vezes (CI, deploy, fila remota) → proponh
 ## Token discipline
 - `Read` com `offset`/`limit` no entorno da mudança > arquivo inteiro. Nunca releia o que acabou de editar pra "conferir" (Edit/Write já teria falhado).
 - Não re-derive fato já estabelecido na conversa. Specs/notas longas → arquivo `.md`, não chat.
-- Memória de trabalho persistente: aprendizado que servirá a sessões futuras → arquivo (memória/`.md` do projeto), não só o chat.
+- Aprendizado que servirá a sessões futuras não fica só no chat: correção que se repete → `/licoes-aprendidas`, que a transforma em checagem; arquivo (memória/`.md` do projeto) só para o que depende de julgamento.
 
 ## Safe-mode
 - Ação **destrutiva** (`push`, `reset --hard`, `rm`, drop, `--force`) só com confirmação explícita: desmond orquestra, não atropela safe-mode.
