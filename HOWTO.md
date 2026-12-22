@@ -23,7 +23,7 @@ Skills vivem em `~/.claude/skills/<nome>/SKILL.md`. O Claude lê o **frontmatter
 `description`) de todas no início da sessão e carrega o corpo só quando invoca aquela skill. Por isso
 a skill dispara de dois jeitos:
 
-- **por comando** — você digita `/nome-da-skill`;
+- **por comando** — você digita `/nome`;
 - **por intent** — o que você pediu casou com a `description`.
 
 O agrupamento por tema (`skills/engenharia/…`) é organização do repositório e não aparece no nome
@@ -48,16 +48,16 @@ trabalho pro agente mais barato que dá conta e reserva o modelo de fronteira pr
 **Não** dispara sozinha, não compensa em tarefa trivial de um passo e não escala pra `Workflow` sem
 você pedir.
 
-#### `validar-skill`
+#### `/valida`
 
 Gate de contribuição — rode **antes de todo PR** neste repositório.
 
 ```bash
-/validar-skill                          # audita o diff contra a main
-/validar-skill skills/gestao/nova-skill # audita uma skill específica
+/valida                          # audita o diff contra a main
+/valida skills/gestao/nova # audita uma skill específica
 
 # ou direto, sem o agente:
-./skills/engenharia/validar-skill/scripts/scan.sh
+./skills/engenharia/valida/scripts/scan.sh
 ```
 
 Bloqueia: segredo e credencial, `.env` e derivados, chave privada, PII, dado de cliente, binário,
@@ -76,7 +76,7 @@ commit; ressalva passa e aparece no review. Confira com `git config core.hooksPa
 
 ### gestao
 
-#### `project-ledger`
+#### `/adr`
 
 Orquestra **decisões de engenharia** como ADRs versionados em `docs/adr/`. A task do ClickUp é a fonte
 de verdade do trabalho; o ADR linka a task e o PR. Ciclo: `Proposto` no PR → `Aceito` no merge (risco
@@ -93,32 +93,32 @@ alto: aceito pelo owner), com seção Segurança e LGPD e data de reavaliação.
 
 Quem não usa Claude Code segue `skills/gestao/project-ledger/templates/como-adicionar.md`.
 
-Detalhe em `skills/gestao/project-ledger/SKILL.md` (+ `conventions.md`, lazy-load).
+Detalhe em `skills/gestao/adr/SKILL.md` (+ `conventions.md`, lazy-load).
 
 #### Fluxo ClickUp
 
-`/onboarding-ecossistema` uma vez por cliente (grava `<raiz>/.claude/ecossistema.json`, fora deste
-repositório) → `/criar-task <demanda>` por demanda → `/gerar-release <base> <head>` na release.
-`/licoes-aprendidas` fecha o ciclo com a lição da branch ou do PR. Cada skill tem o detalhe no
+`/ecossistema` uma vez por cliente (grava `<raiz>/.claude/ecossistema.json`, fora deste
+repositório) → `/task <demanda>` por demanda → `/release <base> <head>` na release.
+`/aprende` fecha o ciclo: erro que se repetiu vira checagem. Cada skill tem o detalhe no
 próprio `SKILL.md`.
 
 ### integracoes
 
-#### `meta-waba`
+#### `/whatsapp`
 
 Referência da WhatsApp Business Platform (Cloud API / Graph API / WABA): templates, ciclo de vida de
 números, webhooks com HMAC SHA-256, Flows com endpoint criptografado, analytics, Embedded Signup e
 códigos de erro. Dispara por intent — mencione WABA, Cloud API, template rejeitado, número que não
 registra, webhook que não chega.
 
-Detalhe por assunto em `skills/integracoes/meta-waba/references/`, com scripts em `scripts/` (cliente
+Detalhe por assunto em `skills/integracoes/whatsapp/references/`, com scripts em `scripts/` (cliente
 Graph, upload resumable, verificação de HMAC).
 
 ## Usando em um projeto novo
 
 1. `cd ~/seu/repo`
 2. `claude`
-3. `/project-ledger init`
+3. `/adr init`
 4. Revise o `docs/adr/proposto-baseline.md` gerado (vira `0001` no aceite)
 5. Siga trabalhando — `/project-ledger adr new <slug>` quando houver uma decisão digna de registro
 
@@ -127,11 +127,11 @@ Graph, upload resumable, verificação de HMAC).
 Pra customizar uma skill **só na sua máquina**, não edite o symlink — clone a skill:
 
 ```bash
-cp -r ~/leap-of-faith-skills/skills/gestao/project-ledger ~/.claude/skills/project-ledger-local
-rm ~/.claude/skills/project-ledger   # remove o symlink
+cp -r ~/leap-of-faith-skills/skills/gestao/adr ~/.claude/skills/adr-local
+rm ~/.claude/skills/adr   # remove o symlink
 ```
 
-Edite `~/.claude/skills/project-ledger-local/` à vontade. Pra voltar ao compartilhado, rode
+Edite `~/.claude/skills/adr-local/` à vontade. Pra voltar ao compartilhado, rode
 `install.sh` de novo.
 
 Se a customização for útil pra mais gente, melhor mandar de volta como PR do que manter um fork
