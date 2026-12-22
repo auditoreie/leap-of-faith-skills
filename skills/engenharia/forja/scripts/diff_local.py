@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Diff local da forja: tudo o que mudou contra a base (commitado, staged, unstaged e untracked).
 Uso: diff_local.py [--base REF]          procura segredos nas linhas novas; exit 1 se achar (nunca imprime o valor)
-     diff_local.py [--base REF] --diff   imprime o diff unificado, para o scan_bypasses.py do julgar-pr
+     diff_local.py [--base REF] --diff   imprime o diff unificado, para o scan_bypasses.py do /juiz
 Arquivo proibido (.env*, chaves, credentials.json) no diff: reprova (exit 1) sem ler o conteúdo.
 Falha de base ou argumento: exit 2."""
 import argparse, os, re, subprocess, sys

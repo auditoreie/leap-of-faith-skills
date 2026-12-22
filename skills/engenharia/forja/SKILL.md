@@ -1,6 +1,6 @@
 ---
 name: forja
-description: Conduz feature ou correção em qualquer repositório atrelada às ADRs e regras do repo, até a mudança pronta para PR com três famílias de gate (segurança, qualidade, regra de negócio) evidenciadas. Ancora nos fatos, entrevista estilo grill-me só sobre o que o código não responde, sintetiza a spec, faz TDD em fatias e liga cada regra tocada a um teste. Gates vêm de `.claude/gates.md`. Use quando disser "forja", "/forja <feature|task>", "implementa com TDD e os gates", "me questiona antes de construir", "criar o gates.md deste repo". NÃO use para entrevista sem construção (/entrevistar), só rodar testes (/rodar-testes), review com veredito (/julgar-pr), bug sem feature (/debug-causa-raiz), ADR avulsa (project-ledger) nem push, merge ou deploy (nunca faz).
+description: Use para construir feature ou correção do plano ao PR, com gates. Segue as ADRs do repo, faz TDD em fatias e prova segurança, qualidade e regra de negócio. Gatilhos "forja", "implementa com TDD e os gates", "me questiona antes de construir", "criar o gates.md deste repo". NÃO use para só entrevistar (/entrevista), testar (/testa), julgar PR (/juiz) nem achar causa de bug (/investiga).
 ---
 
 # forja
@@ -12,7 +12,10 @@ O específico de cada repo mora no `.claude/gates.md`, nunca aqui. Fontes: `refe
   após confirmação.
 - `verificar`: passos 5 e 6 sobre o diff atual, **somente leitura**: reporta, não edita nem reproduz.
 
-`<skill-dir>` é a pasta desta `SKILL.md`; `<julgar-pr>` é a da skill julgar-pr instalada ao lado.
+**Também aciona com:** `/forja <feature|task>`. **Não é para:** ADR avulsa (/adr) nem push, merge ou
+deploy (nunca faz).
+
+`<skill-dir>` é a pasta desta `SKILL.md`; `<juiz>` é a da skill /juiz instalada ao lado.
 
 ## Regra de ouro: não fingir
 
@@ -41,7 +44,7 @@ premissa. Gate não rodado é "não rodado", nunca verde.
 - Nunca enfraquece gate para passar (lint desligado, teste em `skip`, `as any`, hook pulado, threshold
   baixado). Gate vermelho → corrige o código ou para e reporta.
 - Teste e build em foreground, um por vez, com limite de workers; limites de máquina: AGENTS.md do
-  repo e `rodar-testes`.
+  repo e `/testa`.
 
 ## Fallback
 
@@ -50,9 +53,9 @@ premissa. Gate não rodado é "não rodado", nunca verde.
 | `.claude/gates.md` | Passo 1 monta rascunho; sem confirmação, só gates comuns e "gates do projeto: não confirmados" |
 | Gate `Bloqueia: sim` ausente ou sem ferramenta | Prevalece sobre qualquer fallback: handoff fica `bloqueado` até exceção explícita do usuário |
 | Claude Security, lint, typecheck (gate comum) | "Não rodado" com o motivo |
-| `/entrevistar`, `rodar-testes` | Passo 2: perguntas numeradas, recomendação na frente; testes: comandos do gates.md |
-| `/julgar-pr`, `scan_bypasses.py` | `/code-review` no diff local; bypass: leia o diff e marque "scanner não rodado" |
-| project-ledger, pasta de ADR | ADR em `docs/adr/` no formato do repo, com aprovação |
+| `/entrevista`, `/testa` | Passo 2: perguntas numeradas, recomendação na frente; testes: comandos do gates.md |
+| `/juiz`, `scan_bypasses.py` | `/code-review` no diff local; bypass: leia o diff e marque "scanner não rodado" |
+| /adr, pasta de ADR | ADR em `docs/adr/` no formato do repo, com aprovação |
 
 ## Passos
 
@@ -70,12 +73,12 @@ premissa. Gate não rodado é "não rodado", nunca verde.
      seam não confirmada não recebe teste.
    - **Escopo:** critérios de aceite, fora de escopo, toggle de rollout, schema.
 
-   Fato se resolve no código; decisão, pelo protocolo de `/entrevistar`, até fronteira vazia e
+   Fato se resolve no código; decisão, pelo protocolo de `/entrevista`, até fronteira vazia e
    confirmação. **Sem usuário** (worker, não interativo): prossiga só
    se a task já fecha todas as decisões; decisão de classe rotina pode seguir como **provisória**
    (recomendação marcada, listada no output e no PR) apenas se o despacho autorizou isso por escrito.
    Decisão crítica, contradição com ADR aceita ou lacuna de segurança/regra de negócio → **pare sem
-   gravar código** e escale com a pergunta. ADR nova → project-ledger, com aprovação.
+   gravar código** e escale com a pergunta. ADR nova → /adr, com aprovação.
 
 3. **Sintetizar a spec.** Preencha `templates/spec.md` (pasta de spec do repo ou `docs/specs/`) com a
    tabela de decisões; cada critério de aceite vira teste. Grave só com aprovação. Task que já traz
@@ -90,8 +93,8 @@ premissa. Gate não rodado é "não rodado", nunca verde.
    - **Prova de que o gate pega:** feature que é o próprio gate → reintroduza a falha, mostre o
      vermelho, reverta.
    - Segurança: acesso negado, outro tenant, entrada inválida na borda, PII fora de log; a asserção
-     inclui estado inalterado. Camada e comando: `rodar-testes`. Falha inesperada: `/debug-causa-raiz`.
-     Schema: `migracao-segura-prisma-mongo` se existir, senão o processo do repo.
+     inclui estado inalterado. Camada e comando: `/testa`. Falha inesperada: `/investiga`.
+     Schema: `/migra` se existir, senão o processo do repo.
 
 5. **Rastrear regras.** Para cada âncora: `RN-03 → caminho/do.spec.ts:88`. Âncora sem teste é lacuna e
    volta ao passo 4, ou vira exceção aprovada pelo usuário e escrita no PR.
@@ -101,8 +104,8 @@ premissa. Gate não rodado é "não rodado", nunca verde.
 
    | Família | Gates comuns | Bloqueia quando |
    |---|---|---|
-   | Segurança | testes RS; `python3 <skill-dir>/scripts/diff_local.py` (segredos no diff local, exit 1 se achar); `python3 <skill-dir>/scripts/diff_local.py --diff \| python3 <julgar-pr>/scripts/scan_bypasses.py` (rode com `set -o pipefail`; o scan sai 0 sempre: leia a contagem); Claude Security se crítica | teste falha, segredo, bypass sem justificativa, achado confirmado |
-   | Qualidade | lint, typecheck, testes afetados, build; `/julgar-pr` em modo diff local, sem `publicar` (crítica → multi-agente, rotina → `/code-review`), informando os gates já verdes | comando vermelho, blocker |
+   | Segurança | testes RS; `python3 <skill-dir>/scripts/diff_local.py` (segredos no diff local, exit 1 se achar); `python3 <skill-dir>/scripts/diff_local.py --diff \| python3 <juiz>/scripts/scan_bypasses.py` (rode com `set -o pipefail`; o scan sai 0 sempre: leia a contagem); Claude Security se crítica | teste falha, segredo, bypass sem justificativa, achado confirmado |
+   | Qualidade | lint, typecheck, testes afetados, build; `/juiz` em modo diff local, sem `publicar` (crítica → multi-agente, rotina → `/code-review`), informando os gates já verdes | comando vermelho, blocker |
    | Regra de negócio | matriz do passo 5; plano de schema se tocou schema | âncora sem teste ou teste vermelho |
 
    Classe crítica: caminho em `## Classe crítica`, dinheiro, auth, multi-tenant, schema, ou CI que

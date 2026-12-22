@@ -62,7 +62,7 @@ if [[ -n "$adr" ]]; then
   echo "   $adr · $(find "$adr" -maxdepth 1 -name '*.md' ! -iname 'README.md' | wc -l | tr -d ' ') arquivo(s); últimos:"
   find "$adr" -maxdepth 1 -name '*.md' ! -iname 'README.md' | sort | tail -3 | sed 's#^#     #'
 else
-  echo "   nenhum diretório de ADR (project-ledger faz o bootstrap)"
+  echo "   nenhum diretório de ADR (/adr faz o bootstrap)"
 fi
 
 echo ""

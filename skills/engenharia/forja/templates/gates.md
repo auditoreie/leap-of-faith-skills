@@ -40,7 +40,7 @@ Específicas deste repositório, somadas ao checklist comum da skill (`reference
 
 ## Classe crítica
 
-Caminhos que tornam a mudança crítica. Crítica exige `/julgar-pr` multi-agente e varredura do
+Caminhos que tornam a mudança crítica. Crítica exige `/juiz` multi-agente e varredura do
 Claude Security.
 
 - `<src/payments/**>`
@@ -53,7 +53,7 @@ Condições que impedem deploy mesmo com todos os comandos verdes.
 
 - Gate com `Bloqueia: sim` falhou ou não rodou (exceção só explícita do usuário, escrita no PR).
 - Regra RN ou RS tocada sem teste, salvo exceção aprovada e escrita no PR.
-- Blocker aberto no `/julgar-pr`.
+- Blocker aberto no `/juiz`.
 - Mudança de schema sem plano de rollout.
 - <regra própria, ex.: feature nova sem toggle default-OFF>
 

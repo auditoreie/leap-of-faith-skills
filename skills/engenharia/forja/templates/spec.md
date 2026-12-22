@@ -33,4 +33,4 @@ Cada critério vira pelo menos um teste. Formato: dado / quando / então.
 
 ## Rollout
 
-Toggle: <nome, default-OFF> | n/a — <motivo> · Schema: <sim → plano de schema do repo (ex.: migracao-segura-prisma-mongo) | não>
+Toggle: <nome, default-OFF> | n/a — <motivo> · Schema: <sim → plano de schema do repo (ex.: /migra) | não>
