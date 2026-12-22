@@ -31,7 +31,7 @@ leap-of-faith-skills/
 │   │   └── validar-skill/            gate de contribuição: segredos, estrutura, escopo
 │   ├── gestao/                   ← fluxo de trabalho e rastreabilidade
 │   │   ├── criar-task/               discovery + criação de task no ClickUp
-│   │   ├── licoes-aprendidas/        lição de engenharia de uma branch, PR ou task
+│   │   ├── licoes-aprendidas/        correção repetida vira checagem (lint, tipo, teste, gate)
 │   │   ├── onboarding-ecossistema/   config por cliente (repos, ClickUp, GCP), fora do repo
 │   │   ├── orcar-projeto/            orçamento com medição real, PERT e prêmio de risco
 │   │   ├── project-ledger/           ADRs versionados + tasks locais
@@ -80,7 +80,7 @@ precisam ser únicos.
 | **`project-ledger`** | Decisões de engenharia (ADRs versionados em `docs/adr/`) e trabalho ativo (tasks locais, fora do git). `init` faz o bootstrap do repositório; fechar uma task gera o ADR. Sync com Notion/ClickUp só sob comando explícito. |
 | **`onboarding-ecossistema`** | Uma vez por cliente: detecta os repos de uma pasta raiz e o harness de cada um, pergunta lista do ClickUp, campos e serviços GCP, e grava `<raiz>/.claude/ecossistema.json` + `ecossistema/*.md` — fora de qualquer repo público. |
 | **`criar-task`** | Discovery + validação + criação de task no ClickUp: enquadra o repo, lê CLAUDE.md e ADRs, faz pré-triagem (PR aberto, branch, task duplicada), pergunta o que o código não responde, projeta localmente e cria na lista configurada com assignee e link. |
-| **`licoes-aprendidas`** | A lição de engenharia que uma branch, PR ou task demonstra, ancorada em commit e arquivo:linha; destino opt-in em comentário ou nota de ADR. |
+| **`licoes-aprendidas`** | Transforma correção repetida em checagem: nomeia a classe do erro, conta as ocorrências com prova, escolhe o degrau mais alto que funciona (eliminar, tipo, lint, teste, gate, texto) e prova contra o erro real do passado. Uma ocorrência só costuma dar "nada a criar". Só leitura; implementa com autorização. Adapta a `correct`, do pstack (MIT), ver `NOTICE.md`. |
 | **`gerar-release`** | PR de release entre duas branches: PRs mergeados (inclusive empilhados, squash e rebase) cruzados com as tasks do ClickUp, e toggles conferidos no diff, não no que o PR declara. Modo preencher escreve direto num PR de release já aberto. |
 | **`orcar-projeto`** | Orçamento e proposta técnica a partir dos documentos do cliente: mede o sistema real, estima por item com PERT, forma o preço com prêmio de risco explícito e calcula o gross-up tributário. Toda linha rotulada pela origem. |
 
