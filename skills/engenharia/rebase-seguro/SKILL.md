@@ -1,6 +1,6 @@
 ---
 name: rebase-seguro
-description: Rebaseia uma branch sobre a integração (ex.: origin/dev) preservando o trabalho dos dois lados — inspeciona estado, cria backup ref antes de reescrever histórico, pede confirmação explícita (rebase é irreversível sem o backup), resolve conflitos lendo os dois lados em vez de aceitar um por atacado, revalida o que mudou e só publica com --force-with-lease quando autorizado. Use quando o usuário disser "rebase", "atualiza minha branch com a dev", "traz a dev pra minha branch", "resolve os conflitos do rebase", "/rebase-seguro [alvo]". NÃO use para merge (isso é git merge normal), cherry-pick, squash pedido isoladamente, nem para abrir PR de release (isso é /gerar-release).
+description: Use para rebasear ou atualizar sua branch sem perder trabalho. Cria backup ref, pede confirmação, resolve conflitos lendo os dois lados e revalida. Gatilhos "rebase", "atualiza minha branch com a dev", "resolve os conflitos do rebase". NÃO use para merge, cherry-pick nem PR de release (isso é /gerar-release).
 ---
 
 # rebase-seguro
@@ -10,6 +10,8 @@ Executa o rebase pedido preservando o comportamento pretendido dos dois lados e 
 **Argumento:** `$ARGUMENTS` — a branch alvo (default: a branch de integração do repo, `origin/dev` nos repos do ecossistema; `gh repo view --json defaultBranchRef` resolve). Pode vir "continuar" quando há rebase em andamento.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "traz a dev pra minha branch", "resolve os conflitos", `/rebase-seguro [alvo]`. **Não é para:** merge, cherry-pick, squash pedido isoladamente nem PR de release (`/gerar-release`).
 
 ## Token discipline
 

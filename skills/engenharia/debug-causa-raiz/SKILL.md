@@ -1,6 +1,6 @@
 ---
 name: debug-causa-raiz
-description: Investiga um bug, falha de teste, build quebrado ou incidente em produção até a causa raiz ANTES de propor qualquer correção — reproduz, lê o erro inteiro, confere o que mudou, instrumenta as fronteiras entre componentes, forma uma hipótese por vez, prova com teste que falha e aplica um único fix; três tentativas falhas viram questão de arquitetura, não quarta tentativa. Use quando o usuário disser "por que isso quebra", "investiga esse erro", "bug em produção", "o teste falhou", "/debug-causa-raiz <sintoma>", "debug this". NÃO use para revisar código sem bug (isso é /review), para só ler logs do GCP (isso é /logs-gcp, que esta skill chama) nem para abrir a task (isso é /criar-task, que recebe o diagnóstico daqui).
+description: Use quando algo quebra e a causa é desconhecida (bug, erro, teste). Investiga até a causa raiz antes de corrigir, com reprodução e hipótese testada. Gatilhos "por que isso quebra", "investiga esse erro", "bug em produção", "o teste falhou". NÃO use para só ler log (isso é /logs-gcp) nem revisar código sem bug (/review).
 ---
 
 # debug-causa-raiz
@@ -8,6 +8,8 @@ description: Investiga um bug, falha de teste, build quebrado ou incidente em pr
 Regra única: **nenhuma correção antes de entender a causa.** Fix de sintoma é falha, mesmo quando "funciona". A skill produz um diagnóstico com evidência, um fix mínimo provado por teste, e o que ficou em aberto.
 
 **Argumento:** `$ARGUMENTS` — sintoma, mensagem de erro, link de log, ID de task ou PR. Vazio → pergunte: o que se observa, onde (local, staging, produção), desde quando, e o que se esperava.
+
+**Também aciona com:** build quebrado, incidente em produção, "debug this", `/debug-causa-raiz <sintoma>`. **Não é para:** abrir a task (isso é `/criar-task`, que recebe o diagnóstico daqui).
 
 ## Token discipline
 

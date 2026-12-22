@@ -1,6 +1,6 @@
 ---
 name: despachar-dev
-description: Despacha trabalho de desenvolvimento para um subagente com o modelo certo para o tamanho do problema. O orquestrador classifica a tarefa em complexidade (C1 mecânica, C2 padrão conhecido, C3 desenho novo) e risco (R1 rotina, R2 crítico). A complexidade escolhe o modelo que implementa e o risco escolhe quem verifica. Antes de disparar, o orquestrador mostra uma ficha de despacho com classe, modelo, motivo, critério de pronto e limites. A classe vai como tag na descrição do agente, e o `scripts/custo.py` mede depois quanto cada classe custou. Use sempre que for delegar implementação, correção, refactor, resposta a review ou escrita de testes a um subagente, e quando o usuário disser "despacha isso", "manda um agente fazer", "qual modelo usar pra essa task", "/despachar-dev <tarefa>", "quanto custaram os agentes", "/despachar-dev custo". NÃO use para busca ou leitura ampla (isso é `Explore` direto), para review de PR com veredito (isso é /julgar-pr), para decisão de arquitetura (fica com o orquestrador, sem delegar) nem para o modo completo de orquestração com economia de tokens (isso é /desmond, que usa esta tabela).
+description: Use para delegar código a um subagente ou ver o custo dos agentes. Escolhe o modelo por complexidade e risco e mostra a ficha antes de despachar. Gatilhos "despacha isso", "manda um agente fazer", "qual modelo usar", "quanto custaram os agentes". NÃO use para busca ampla (Explore) nem orquestrar tarefa grande (/desmond).
 ---
 
 # despachar-dev
@@ -12,6 +12,8 @@ na ficha.
 
 **Argumento:** `$ARGUMENTS`. Pode ser uma descrição da tarefa, que leva ao despacho
 (passos 1 a 5), ou `custo [dias]`, que leva ao relatório (passo 6).
+
+**Também aciona com:** toda delegação de implementação, correção, refactor, resposta a review ou escrita de testes, "qual modelo usar pra essa task", `/despachar-dev <tarefa>`, `/despachar-dev custo`. **Não é para:** review de PR com veredito (`/julgar-pr`) nem decisão de arquitetura (fica com o orquestrador).
 
 ## Token discipline
 

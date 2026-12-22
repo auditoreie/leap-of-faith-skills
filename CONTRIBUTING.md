@@ -61,14 +61,13 @@ O PR precisa passar com veredicto **APROVADO** ou **APROVADO COM RESSALVAS**. Bl
 e se o bloqueio for credencial, **revogue a chave** antes de qualquer outra coisa: o histórico do git
 preserva o valor, então apagar do arquivo não resolve.
 
-`--no-verify` existe, mas usar significa que você contornou o gate conscientemente — explique no PR
-por quê. Contribuição com bypass não documentado é rejeitada.
+Agente nunca usa `--no-verify`; emergência é decisão de uma pessoa, explicada no PR. Contribuição com bypass não documentado é rejeitada.
 
 ## O que faz uma contribuição ser aceita
 
 - [ ] Resolve um problema que aparece em **mais de um projeto**
 - [ ] Segue a estrutura de [docs/creating-skills.md](docs/creating-skills.md)
-- [ ] `description` com gatilhos literais e fronteira negativa ("NÃO use para…")
+- [ ] `description` começa com `Use <situação>`, tem até 400 caracteres, gatilhos literais e "NÃO use para…"
 - [ ] Declara **Token discipline** e **Safe-mode**
 - [ ] `SKILL.md` ≤ 150 linhas, detalhe em lazy-load
 - [ ] Zero segredo, zero dado de cliente, zero path absoluto de máquina

@@ -1,6 +1,6 @@
 ---
 name: criar-task
-description: Faz o discovery, valida e cria uma task no ClickUp do ecossistema configurado — enquadra em qual repo/produto a demanda nasce (pergunta quando há dúvida), lê o harness do repo (CLAUDE.md, ADRs, docs) em vez de inferir, faz pré-triagem no código atualizado (PR aberto, branch, task duplicada), esclarece ambiguidades com perguntas objetivas ancoradas em evidência, projeta a task localmente e só então cria na lista configurada, com assignee, devolvendo o link. IDs, repos e campos vêm de `<raiz>/.claude/ecossistema.json` (gerado por /onboarding-ecossistema); sem config, pergunta o mínimo e segue com aprovação. Use quando o usuário disser "criar task", "abrir task no ClickUp", "task pro <produto>", "/criar-task <demanda>", "create a ClickUp task". NÃO use para task local sem ClickUp (isso é project-ledger `task new`), para escrever spec longa (/spec) nem para PR de release (/gerar-release).
+description: Use para criar no ClickUp a task de uma demanda, ideia ou pedido. Faz discovery no repo, checa duplicada, esclarece o ambíguo e cria com assignee. Gatilhos "criar task", "abrir task no ClickUp", "task pro <produto>". NÃO use para task local sem ClickUp (isso é /project-ledger) nem para spec longa (/spec).
 ---
 
 # criar-task
@@ -10,6 +10,8 @@ Transforma uma demanda em uma task **validada contra o código e o harness** do 
 **Argumento:** `$ARGUMENTS` — a demanda em texto livre, um link (PR, task, tópico) ou os dois. Vazio → pergunte o que precisa mudar e para quem (efeito observável) antes de qualquer leitura.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "create a ClickUp task", `/criar-task <demanda>`. **Não é para:** PR de release (`/gerar-release`).
 
 ## Ecossistema (passo 0)
 

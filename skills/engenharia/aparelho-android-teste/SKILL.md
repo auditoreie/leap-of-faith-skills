@@ -1,11 +1,11 @@
 ---
 name: aparelho-android-teste
-description: Prepara e opera um Android físico Xiaomi/HyperOS sem chip como aparelho de teste dos bots — instala APK pelo MediaStore e pelo instalador (toque final humano), liga a Acessibilidade de app fora da loja, controla a tela pelo app auxiliar Toque (toque por gesto, conferência por captura), abre telas dos Ajustes limpas e separa no logcat os toques humanos dos do Toque. Use quando o usuário disser "testar no aparelho físico", "usar o Poco/Xiaomi de teste", "instalar APK no celular", "adb install falhou USER_RESTRICTED", "adb shell input não funciona", "ligar acessibilidade do app", "/aparelho-android-teste". NÃO use para emulador (aceita adb install e input direto), para iOS, nem para aparelho com chip e "Instalar via USB" liberado (adb padrão basta).
+description: Use para testar app num Android físico Xiaomi ou Poco sem chip. Instala APK, liga a Acessibilidade, controla a tela e lê o logcat. Gatilhos "testar no aparelho", "instalar APK no celular", "USER_RESTRICTED", "adb shell input não funciona". NÃO use para emulador, iOS ou aparelho com chip (adb padrão basta).
 ---
 
 # aparelho-android-teste
 
-Procedimento para testar app Android num aparelho físico Xiaomi (HyperOS) **sem chip**, onde o adb é parcialmente bloqueado. Fronteira: só vale para aparelho físico Xiaomi/HyperOS; emulador e iOS ficam fora.
+Procedimento para testar app Android num aparelho físico Xiaomi (HyperOS) **sem chip**, onde o adb é parcialmente bloqueado. Fronteira: só vale para aparelho físico Xiaomi/HyperOS; emulador e iOS ficam fora. **Também aciona com:** "testar no aparelho físico", "usar o Poco/Xiaomi de teste", "adb install falhou USER_RESTRICTED", "ligar acessibilidade do app", `/aparelho-android-teste`.
 
 **Argumento:** `$ARGUMENTS` — o que fazer (`instalar <apk>`, `acessibilidade <pacote>`, `tela <ação>`, `diagnosticar`). Vazio → pergunte a etapa e o pacote do app.
 

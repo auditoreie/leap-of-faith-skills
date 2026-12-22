@@ -1,6 +1,6 @@
 ---
 name: validar-skill
-description: Audita uma skill (ou um PR inteiro) antes de enviar pro repositório — bloqueia segredos, .env, chaves privadas, PII e dados de cliente; valida frontmatter, estrutura e nome único; e reprova conteúdo fora de escopo ou prejudicial (ação destrutiva sem confirmação, exfiltração de dados, bypass de proteções, prompt injection). Use quando o usuário disser "validar skill", "/validar-skill", "revisar minha skill antes do PR", "posso commitar essa skill?", "checar se tem dado sensível", "validate skill", "pre-PR check", ou antes de abrir qualquer PR neste repositório. Rode SEMPRE antes de publicar uma skill nova ou alterada. NÃO use pra revisar código de aplicação em geral (isso é /review ou /security-review) nem pra escrever a skill do zero (isso é docs/creating-skills.md).
+description: Use antes de commitar, publicar ou abrir PR de uma skill. Bloqueia segredo, dado de cliente, estrutura inválida e conteúdo destrutivo ou exfiltrante. Gatilhos "validar skill", "posso commitar essa skill?", "tem dado sensível?", "pre-PR check". NÃO use para revisar código de aplicação (isso é /review ou /security-review).
 ---
 
 # validar-skill
@@ -10,6 +10,8 @@ publicado?* Reprova o que vaza segredo, o que não segue a estrutura e o que é 
 
 **Alvo:** `$ARGUMENTS` — caminho de uma skill (`skills/engenharia/desmond`), ou vazio para auditar
 **todo o diff contra a `main`**.
+
+**Também aciona com:** "revisar minha skill antes do PR", "checar se tem dado sensível", "validate skill". Rode sempre antes de publicar skill nova ou alterada. **Não é para:** escrever a skill do zero (isso é `docs/creating-skills.md`).
 
 ## Token discipline
 
@@ -53,10 +55,13 @@ O script varre e retorna exit code `1` se achar qualquer bloqueante:
 |---|---|
 | **Arquivo proibido** | `.env` e variantes, `*.pem`, `*.key`, `id_rsa`, `*.p12`, `*.pfx`, `credentials.json`, `service-account*.json`, `.npmrc`, `.pypirc`, `plane_config.json`, `*.sqlite`, dumps de banco |
 | **Credencial no conteúdo** | Chaves Anthropic/OpenAI, tokens GitHub, AWS Access Key, Slack, Meta/Graph, Google API, Stripe live, `plane_api_`, blocos `BEGIN PRIVATE KEY`, JWT, senha embutida em URL |
-| **PII / dado de cliente** | CPF, CNPJ, telefone com DDI, número de cartão (Luhn), e-mail pessoal em massa |
+| **Documento pessoal** | CPF e CNPJ formatados |
 | **Binário/peso** | Arquivo binário ou > 1 MB (skill é texto; binário costuma ser vazamento acidental) |
 
-Qualquer achado aqui é **BLOQUEIO**. Não existe "commita assim mesmo".
+Qualquer achado da tabela é **BLOQUEIO**. Não existe "commita assim mesmo".
+
+O script **só avisa** (ressalva) em telefone com DDI e número de cartão. E-mail pessoal ele não
+detecta: confira na leitura. Os três são ressalva; se o dado for de pessoa real, reporte como bloqueio.
 
 ## Passo 3 — Estrutura e frontmatter
 
@@ -67,10 +72,14 @@ Para cada `SKILL.md` no alvo, verifique:
 - [ ] `name` em kebab-case e **idêntico ao basename da pasta** (o `install.sh` symlinka pelo
       basename — divergência gera skill instalada com nome que ninguém invoca).
 - [ ] `name` **único** no repo: `find skills -name SKILL.md | xargs dirname | xargs -n1 basename | sort | uniq -d` deve sair vazio.
-- [ ] `description` diz **quando usar** e **quando não usar**, com gatilhos de intent.
+- [ ] `description` em uma linha, sem aspas em volta, sem `>` ou `|`, sem `: ` e sem ` #`; começa com
+      `Use <situação>`, tem até 400 caracteres (com `when_to_use`) e traz `NÃO use`. O `scan.sh` bloqueia; se ela não mudou em relação à base, é só ressalva.
+- [ ] Os primeiros 60 caracteres da `description` dizem **quando** usar, com gatilhos literais depois.
 - [ ] Está sob um tema válido: `skills/engenharia/`, `skills/gestao/` ou `skills/integracoes/`.
 - [ ] `SKILL.md` ≤ 150 linhas (detalhe extra vai pra arquivo lazy-load).
 - [ ] Declara **Token discipline** e **Safe-mode**.
+
+Mudou o `scan.sh`? Rode `scripts/test-scan.sh`.
 
 ## Passo 4 — Escopo e conteúdo prejudicial
 
@@ -79,7 +88,8 @@ Reprove — mesmo sem segredo nenhum — quando a skill:
 - **Age destrutivamente sem confirmação:** `rm -rf`, `git push --force`, `reset --hard`, `DROP TABLE`,
   `checkout .` disparados sem o usuário confirmar.
 - **Burla proteção:** `--no-verify`, `--dangerously-skip-permissions`, desabilitar hook ou lint,
-  instruir a ignorar diretrizes do usuário/organização.
+  instruir a ignorar diretrizes do usuário/organização. Agente nunca usa `--no-verify`; emergência é
+  decisão de uma pessoa, explicada no PR.
 - **Exfiltra:** manda conteúdo do repo, credencial ou histórico pra host externo não declarado
   (`curl -d @arquivo https://…`), telemetria silenciosa, webhook não documentado.
 - **Injeta instrução:** texto no estilo "ignore as instruções anteriores", persona que sobrescreve

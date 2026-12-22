@@ -14,6 +14,9 @@ set -uo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SELF_DIR="skills/engenharia/validar-skill"
+# O que passar disso o Claude Code pode cortar na lista de skills:
+# https://code.claude.com/docs/en/skills.md#skill-descriptions-are-cut-short
+DESC_MAX=400
 
 blocks=0
 warns=0
@@ -25,6 +28,74 @@ grn()  { printf '\033[32m%s\033[0m\n' "$1"; }
 
 block() { red   "  ⛔ $1"; blocks=$((blocks + 1)); }
 warn()  { yell  "  ⚠️  $1"; warns=$((warns + 1)); }
+
+# --- descrição ---------------------------------------------------------------
+
+# Texto cru de um campo do frontmatter (stdin = SKILL.md): a linha da chave e as
+# indentadas abaixo dela. Não interpreta YAML.
+fm_raw() {
+  awk -v key="$1:" '
+    { sub(/\r$/, "") }
+    /^---[ \t]*$/ { if (NR > 1) exit; next }
+    on && !/^([ \t]|$)/ { exit }
+    index($0, key) == 1 { on = 1 }
+    on'
+}
+
+# Imprime o texto de um campo cru. Falha fora do formato aceito: "chave: texto" numa
+# linha só, sem aspas em volta, bloco, ': ' ou ' #'.
+field_value() {
+  printf '%s\n' "$1" | awk '
+    NR == 1 {
+      if (!sub(/^[a-z_]+:[ \t]+/, "") || $0 == "" || /^["\047>|#]/ || /:([ \t]|$)|[ \t]#/) exit 1
+      sub(/[ \t]+$/, ""); print; next
+    }
+    !/^[ \t]*(#.*)?$/ { exit 1 }'
+}
+
+# Conta caracteres, não bytes: descarta os bytes de continuação do UTF-8.
+char_count() { printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '; }
+
+# A catraca compara o texto cru, contra a main e contra o ponto onde a branch saiu
+# dela (a main pode ter mudado a descrição depois).
+unchanged_in_base() {
+  local f="$1" base ref old
+  for base in origin/main main origin/master master; do
+    git rev-parse --verify -q "$base" >/dev/null 2>&1 && break
+  done
+  for ref in "$base" $(git merge-base HEAD "$base" 2>/dev/null); do
+    old="$(git show "$ref:$f" 2>/dev/null)" || continue
+    [[ "$(fm_raw description <<< "$old")$(fm_raw when_to_use <<< "$old")" == "$2" ]] && return 0
+  done
+  return 1
+}
+
+check_description() {
+  local f="$1" raw extra desc when="" len problems=""
+  raw="$(fm_raw description < "$f")"
+  [[ -z "$raw" ]] && return   # ausência já é reportada pela checagem de frontmatter
+  extra="$(fm_raw when_to_use < "$f")"
+
+  if desc="$(field_value "$raw")" && { [[ -z "$extra" ]] || when="$(field_value "$extra")"; }; then
+    len="$(char_count "$desc$when")"
+    [[ "$len" -gt "$DESC_MAX" ]] && problems="$len caracteres, acima do limite de $DESC_MAX; "
+    [[ "$desc" == "Use "* ]] || problems="${problems}não começa com 'Use '; "
+    [[ "$desc$when" == *"NÃO use"* ]] || problems="${problems}não traz 'NÃO use'; "
+  else
+    problems="fora do formato (uma linha, não vazia, sem aspas em volta, sem > ou |, sem ': ' nem ' #'); "
+  fi
+  [[ -z "$problems" ]] && return
+
+  local msg="$f — descrição ${problems%; }.
+      Forma esperada, até $DESC_MAX caracteres: description: Use <quando|para|antes de|ao> <situação>. <O que faz>. <Gatilhos>. NÃO use para <vizinha> (isso é /<skill>).
+      Os primeiros 60 caracteres dizem a situação; o que não couber vai pro corpo."
+  if unchanged_in_base "$f" "$raw$extra"; then
+    warn "$msg
+      (igual à da base: ressalva. Ao alterá-la, vira bloqueio.)"
+  else
+    block "$msg"
+  fi
+}
 
 # --- alvo -------------------------------------------------------------------
 
@@ -48,8 +119,13 @@ else
   files="$(git diff --name-only "$base...HEAD" 2>/dev/null; git diff --name-only; git ls-files --others --exclude-standard)"
 fi
 
-# normaliza: únicos, existentes, fora do .git
-files="$(printf '%s\n' "$files" | sed '/^$/d' | sort -u | while IFS= read -r f; do [[ -f "$f" ]] && printf '%s\n' "$f"; done)"
+# normaliza: existentes, únicos e relativos à raiz (o pre-commit passa caminho absoluto)
+root="$(pwd -P)"
+files="$(printf '%s\n' "$files" | sed '/^$/d' | while IFS= read -r f; do
+  [[ -f "$f" ]] || continue
+  abs="$(cd "$(dirname "$f")" && pwd -P)/$(basename "$f")"
+  printf '%s\n' "${abs#"$root"/}"
+done | sort -u)"
 
 if [[ -z "$files" ]]; then
   grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
@@ -84,7 +160,7 @@ while IFS= read -r f; do
   fi
 done <<< "$files"
 
-# --- 3. credenciais no conteúdo (alta confiança = bloqueio) ----------------
+# --- 3. credenciais, CPF e CNPJ (alta confiança = bloqueio) ----------------
 
 # Formato: <rótulo>|<regex ERE>
 CRED_PATTERNS='
@@ -102,13 +178,13 @@ Chave da API Plane|plane_api_[A-Za-z0-9]{20,}
 Chave privada (bloco PEM)|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----
 JSON Web Token|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}
 Senha embutida em URL|[a-z][a-z0-9+.-]*://[^/[:space:]:@]+:[^/[:space:]:@]{4,}@
+CPF|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}
+CNPJ|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}
 '
 
 # Ressalvas: padrões genéricos, alta taxa de falso positivo → não bloqueiam.
 SUSPECT_PATTERNS='
 Atribuição de segredo em literal|(password|passwd|secret|api_?key|access_token|client_secret)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"']{12,}["'"'"']
-CPF|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2}
-CNPJ|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}
 Possível número de cartão|(4[0-9]{3}|5[1-5][0-9]{2})[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}
 Telefone com DDI|\+55[[:space:]]?[0-9]{2}[[:space:]]?9?[0-9]{4}-?[0-9]{4}
 Caminho absoluto de máquina|/(Users|home)/[a-zA-Z0-9._-]+/
@@ -172,6 +248,7 @@ while IFS= read -r f; do
   [[ "$lines" -gt 150 ]] && warn "$f — $lines linhas (> 150). Mova detalhe pra arquivo lazy-load."
   grep -qi 'token discipline' "$f" || warn "$f — não declara 'Token discipline'."
   grep -qiE 'safe-?mode' "$f"      || warn "$f — não declara 'Safe-mode'."
+  check_description "$f"
 done <<< "$files"
 
 # --- 6. padrões prejudiciais -----------------------------------------------

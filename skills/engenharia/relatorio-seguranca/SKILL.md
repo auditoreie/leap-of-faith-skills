@@ -1,6 +1,6 @@
 ---
 name: relatorio-seguranca
-description: Monta o relatório factual de um ataque ou incidente de segurança no ecossistema de um projeto em 7 pontos fixos — quem atacou, quando atacou, quando conseguiu, o que conseguiu, por que não houve alerta, por que não bloqueamos e próximos passos — com horários de Brasília (UTC-3), números que fecham a conta e evidência de log para cada afirmação. Use quando o usuário disser "houve ataque?", "o que aconteceu?", "relatório de segurança", "security report", "/relatorio-seguranca <janela ou IP>", ou quando monitoramento, alerta ou log mostrar atividade suspeita. NÃO use para comunicação externa (cliente, parceiro ou autoridade — que tem formato próprio, factual e sem atribuição interna de culpa), para corrigir a falha no código (isso é /debug-causa-raiz ou task via /criar-task) nem para consulta pontual de erro operacional sem indício de ataque (isso é /logs-gcp).
+description: Use se houver suspeita de ataque, invasão ou atividade estranha. Monta relatório factual de incidente em 7 pontos, com hora de Brasília e prova em log. Gatilhos "houve ataque?", "o que aconteceu?", "relatório de segurança", IP suspeito. NÃO use para comunicado externo nem erro sem indício de ataque (isso é /logs-gcp).
 ---
 
 # relatorio-seguranca
@@ -8,6 +8,8 @@ description: Monta o relatório factual de um ataque ou incidente de segurança 
 Produz um relatório de incidente de segurança **somente leitura** e verificável. Regra de precisão: cada afirmação tem horário de Brasília (UTC-3), número que fecha a conta e origem da evidência. O que ainda não se sabe vai escrito como **não sei ainda** com quem vai descobrir — nunca "conseguiram coisas", "desde cedo" ou "vários acessos".
 
 **Argumento:** `$ARGUMENTS` — janela de tempo, IP(s) suspeito(s), serviço ou link de alerta/incidente. Vazio → pergunte janela aproximada, serviço/projeto suspeito e IP ou indício inicial.
+
+**Também aciona com:** "security report", `/relatorio-seguranca <janela ou IP>`, monitoramento, alerta ou log com atividade suspeita. **Não é para:** comunicação externa (tem formato próprio, factual e sem atribuição interna de culpa) nem corrigir a falha (`/debug-causa-raiz` ou `/criar-task`).
 
 ## Token discipline
 

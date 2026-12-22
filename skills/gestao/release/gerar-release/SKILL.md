@@ -1,6 +1,6 @@
 ---
 name: gerar-release
-description: Gera ou preenche o PR de release entre duas branches com changelog preciso — lista os PRs mergeados (inclusive empilhados, squash e rebase, que não têm merge commit próprio), cruza cada um com a task do ClickUp (descrição e comentários de ambos), e valida no diff quais feature toggles a release introduz, remove ou exige ligar, porque a declaração dos devs nem sempre bate com o código. Use quando o usuário disser "gerar release", "PR de release", "/gerar-release staging main", "release notes", "o que vai nessa release", "changelog da release", "o que está indo pra produção", ou mandar a URL/número de um PR de release já aberto pedindo para "preencher esse PR" (modo preencher: escreve título e corpo direto no PR, sem confirmação). NÃO use para editar o changelog público de um PR isolado (isso se faz no próprio PR) nem para comentar ou mudar status de task no ClickUp (esta skill só lê o ClickUp).
+description: Use para fazer o PR de release ou ver o que vai para produção. Monta o changelog dos PRs com as tasks do ClickUp e confere os feature toggles no diff. Gatilhos "gerar release", "release notes", "o que vai nessa release", "preencher esse PR" de release. NÃO use para revisar um PR (isso é /julgar-pr) nem mudar task.
 ---
 
 # gerar-release
@@ -11,6 +11,8 @@ Monta o **PR de release** de `<head>` para `<base>`: o que muda, o changelog e a
 
 - `<base> <head>` — ex: `main staging` gera o PR `staging → main`. Se vier só uma branch, pare e peça a outra. **Modo criar.**
 - URL ou número de um PR já aberto entre as duas branches (ex.: `https://github.com/org/repo/pull/515`). `gh pr view N --json baseRefName,headRefName,title,body,url,state` dá base, head e o destino do corpo. **Modo preencher.** Se o PR não estiver `OPEN`, avise e vá só até o rascunho.
+
+**Também aciona com:** "PR de release", "changelog da release", "o que está indo pra produção", `/gerar-release staging main`. **Não é para:** changelog público de um PR isolado nem comentar ou mudar status no ClickUp (só leitura).
 
 ## Token discipline
 

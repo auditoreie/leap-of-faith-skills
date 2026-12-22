@@ -1,6 +1,6 @@
 ---
 name: auditoria-arquitetural
-description: Audita um escopo de código TypeScript (módulo NestJS, feature Angular, pacote) em busca de código morto, duplicação, ciclos de import, responsabilidade confusa e smells caros de manter — varre com script determinístico (rg + madge), rastreia uso real antes de declarar algo morto (DI do Nest, módulos dinâmicos, templates e rotas Angular, testes, API pública) e entrega achados com arquivo:linha, custo e a menor mudança útil, separando o que foi inspecionado do que não foi. Use quando o usuário disser "auditoria arquitetural", "tem código morto aqui?", "dependência circular", "onde está duplicado", "esse módulo está inchado", "/auditoria-arquitetural <pasta>". NÃO use para revisar um diff (isso é /review e /code-review), para segurança (isso é /security-review), para performance, nem para aplicar refactor sem pedido explícito.
+description: Use para achar código morto, duplicação e ciclo de import em TS. Audita módulo NestJS, feature Angular ou pacote e entrega achados com arquivo e linha. Gatilhos "auditoria arquitetural", "dependência circular", "onde está duplicado", "módulo inchado". NÃO use para revisar diff (isso é /review) nem segurança (/security-review).
 ---
 
 # auditoria-arquitetural
@@ -10,6 +10,8 @@ Auditoria é **leitura**: produz achados confirmados no fonte, não uma lista de
 **Argumento:** `$ARGUMENTS` — a pasta ou módulo (ex.: `apps/api/src/payments`, `packages/dash/src/app/reservas`). Vazio → pergunte o escopo; nunca audite o repo inteiro sem pedido, e mesmo assim por pacote.
 
 `<skill-dir>` é a pasta desta `SKILL.md`.
+
+**Também aciona com:** "tem código morto aqui?", "esse módulo está inchado", `/auditoria-arquitetural <pasta>`. **Não é para:** performance, nem aplicar refactor sem pedido explícito.
 
 ## Token discipline
 

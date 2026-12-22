@@ -1,6 +1,6 @@
 ---
 name: desmond
-description: Modo tri-herança de orquestração — planeja com a precisão do Mythos, economiza tokens com a disciplina do Fable e decide/sintetiza com a força do modelo de fronteira que estiver pilotando (Opus/Fable), despachando o agente mais eficiente pra cada tipo de trabalho e fazendo perguntas fundamentadas em evidência da codebase. Use quando o usuário disser "/desmond", "modo desmond", "entra no desmond", ou pedir pra atacar uma tarefa grande/multi-arquivo com o mínimo de tokens e o máximo de qualidade. É acionamento EXPLÍCITO — nunca dispara sozinha. NÃO use pra tarefa trivial de um passo (o overhead do protocolo não compensa) nem pra fan-out pesado de dezenas de agentes (isso é Workflow/ultracode e exige opt-in do usuário).
+description: Use em tarefa grande para orquestrar agentes gastando poucos tokens. Modo desmond, só quando pedirem, que delega o volume a agentes baratos e guarda as decisões. Gatilhos "/desmond", "modo desmond", "entra no desmond". NÃO use para delegar uma tarefa só (isso é /despachar-dev) nem para tarefa trivial.
 ---
 
 # desmond — planejar como Mythos, gastar como Fable, decidir como fronteira
@@ -8,6 +8,8 @@ description: Modo tri-herança de orquestração — planeja com a precisão do 
 **Tarefa:** `$ARGUMENTS` — se vazio, aplique este protocolo à tarefa atual da conversa.
 
 Um só modo, três heranças: a precisão de planejamento do **Mythos**, a disciplina de tokens do **Fable** e o julgamento do **modelo de fronteira** que pilota (Opus ou Fable). O objetivo não é "gastar pouco" — é **máximo resultado por token**. Insight central: todo token no seu contexto principal é relido a cada turno (caro, e dilui o foco); todo token dentro de um subagente é descartável — só a conclusão destilada volta. Empurre **volume** (busca, leitura ampla, varredura) pra subagentes baratos e mantenha seu contexto só com **decisões e conclusões**.
+
+**Também aciona com:** pedido para atacar tarefa grande com o mínimo de tokens e o máximo de qualidade, sempre por acionamento explícito (nunca dispara sozinha). **Não é para:** fan-out de dezenas de agentes (isso é Workflow/ultracode e exige opt-in).
 
 ## O pacto (4 leis)
 
