@@ -1,11 +1,13 @@
 ---
-name: firebase-hosting-sem-ipv4
-description: Diagnostica e orienta a correção de site no Firebase Hosting que não abre pela Starlink, ou por outra rede com IPv4 ruim até 199.36.158.0/24, e abre em outras redes. Mede DNS e HTTPS em IPv4 e IPv6, só leitura, e só descreve mudança de DNS depois do ok do dono da zona. Use quando o usuário disser "site não abre na Starlink", "Firebase Hosting timeout", "199.36.158.100 não responde", "firebase hosting sem ipv4", "/firebase-hosting-sem-ipv4", "Firebase site won't open on Starlink". NÃO use para publicar o site, para ligar domínio do zero sem sintoma de rede, nem para queda do site em todas as redes.
+name: starlink
+description: Use quando um site do Firebase Hosting não abre na Starlink e abre em outra rede. Mede DNS e HTTPS em IPv4 e IPv6, sem alterar nada, e orienta a correção do DNS com o ok do dono da zona. Gatilhos "o site não abre na Starlink", "Firebase Hosting timeout", "199.36.158.100 não responde", "site won't open on Starlink". NÃO use para publicar o site, ligar domínio novo nem queda em todas as redes.
 ---
 
-# firebase-hosting-sem-ipv4
+# starlink
 
 Site no Firebase Hosting que falha só numa rede com IPv4 ruim até o A padrão `199.36.158.100`. O diagnóstico é só leitura. A correção de DNS fica com o dono da zona.
+
+**Também aciona com:** `/starlink <apex>`, "firebase hosting sem ipv4" e outra rede com IPv4 ruim até `199.36.158.0/24`.
 
 **Argumento:** `$ARGUMENTS` — o apex, por exemplo `exemplo.com.br`. Vazio → pergunte o domínio. Não invente o host.
 
