@@ -60,7 +60,12 @@ while IFS= read -r -u 3 skillmd; do
       continue
     fi
     echo "Symlink existente para $name aponta para: $current"
-    read -r -p "  Substituir por $skill_dir? [y/N] " ans || ans=""   # stdin fechado = não
+    ans=""
+    if [[ -t 0 ]]; then
+      read -r -p "  Substituir por $skill_dir? [y/N] " ans || ans=""
+    else
+      echo "  Sem terminal: mantido como está."
+    fi
     if [[ "$ans" =~ ^[Yy]$ ]]; then
       rm "$target"
       ln -s "$skill_dir" "$target"
