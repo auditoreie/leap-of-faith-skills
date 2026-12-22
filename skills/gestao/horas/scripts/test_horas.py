@@ -1,7 +1,7 @@
-"""Testes da skill chrono com históricos sintéticos (Claude, Codex, Grok, Gemini). Rodar: python3 -B -m unittest test_horas -v"""
+"""Testes da skill /horas com históricos sintéticos (Claude, Codex, Grok, Gemini). Rodar: python3 -B -m unittest test_horas -v"""
 import datetime as dt, json, os, shutil, sqlite3, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ['CHRONO_EMPRESAS'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'empresas.example.json')
+os.environ['HORAS_EMPRESAS'] = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'empresas.example.json')
 import horas
 
 _DIRS = []
@@ -429,8 +429,8 @@ class Regressoes(Base):
         self.assertNotIn('@', js['lancamentos'][0]['descricao'])
 
     def test_sem_mapa_de_empresas_falha_com_mensagem(self):
-        old = {k: os.environ.get(k) for k in ('CHRONO_EMPRESAS', 'HOME')}
-        os.environ.pop('CHRONO_EMPRESAS')
+        old = {k: os.environ.get(k) for k in ('HORAS_EMPRESAS', 'HOME')}
+        os.environ.pop('HORAS_EMPRESAS')
         os.environ['HOME'] = mk()
         try:
             with self.assertRaises(SystemExit) as c:

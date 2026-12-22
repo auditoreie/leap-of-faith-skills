@@ -1,4 +1,4 @@
-# chrono — referência técnica
+# horas — referência técnica
 
 Leia só ao depurar discrepância, montar `--mapa`/`--scrub`/`--ids-clickup` ou investigar sessão faltante.
 

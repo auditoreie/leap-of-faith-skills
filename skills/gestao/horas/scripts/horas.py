@@ -76,12 +76,12 @@ def to_blocks(times, gap_s):
 
 # ---------------------------------------------------------------- empresas e tasks
 def empresas_path(path):
-    """--empresas, senão $CHRONO_EMPRESAS, senão ~/.config/chrono/empresas.json. O mapa real fica fora do repositório
+    """--empresas, senão $HORAS_EMPRESAS, senão ~/.config/horas/empresas.json. O mapa real fica fora do repositório
     (veja ../empresas.example.json)."""
-    for p in (path, os.environ.get('CHRONO_EMPRESAS'), os.path.expanduser('~/.config/chrono/empresas.json')):
+    for p in (path, os.environ.get('HORAS_EMPRESAS'), os.path.expanduser('~/.config/horas/empresas.json')):
         if p and os.path.isfile(p):
             return p
-    sys.exit('mapa de empresas não encontrado: passe --empresas, defina CHRONO_EMPRESAS ou crie ~/.config/chrono/empresas.json '
+    sys.exit('mapa de empresas não encontrado: passe --empresas, defina HORAS_EMPRESAS ou crie ~/.config/horas/empresas.json '
              '(modelo em empresas.example.json)')
 
 def load_empresas(path):
@@ -1220,7 +1220,7 @@ def main(argv=None):
     ap.add_argument('--raiz-grok', action='append', help='pasta sessions/ do Grok (repetível); padrão: ~/.grok/sessions')
     ap.add_argument('--raiz-gemini', action='append', help='pasta conversations/ do Antigravity/Gemini (repetível); padrão: ~/.gemini/antigravity-cli e agy-sessions do Orca')
     ap.add_argument('--agentes', help='lista de agentes a medir, separada por vírgula (claude,codex,grok,gemini); padrão: todos')
-    ap.add_argument('--empresas', help='mapa de empresas (padrão: $CHRONO_EMPRESAS ou ~/.config/chrono/empresas.json)')
+    ap.add_argument('--empresas', help='mapa de empresas (padrão: $HORAS_EMPRESAS ou ~/.config/horas/empresas.json)')
     ap.add_argument('--scrub', help='JSON {regex: substituição} com nomes a mascarar nas descrições')
     ap.add_argument('--ids-clickup', help='JSON {id bruto do ClickUp: id customizado} para URLs app.clickup.com/t/<id bruto>')
     ap.add_argument('--nota', default='', help='texto extra para o topo do .md')

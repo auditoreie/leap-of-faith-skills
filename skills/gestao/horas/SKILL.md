@@ -1,11 +1,13 @@
 ---
-name: chrono
-description: Mede o tempo real dos agentes (Claude Code, Codex, Grok, Gemini) pelo histórico das sessões e prepara a proposta de lançamento de horas no ClickUp, sem estimar e sem sobrepor tempo da mesma empresa. Use quando disser "/chrono", "medir horas dos agentes", "lançar horas no ClickUp", "horas do worker", "fechar horas da semana" ou "quanto de tempo foi gasto na task X". NÃO use para estimar esforço nem cobrar valor por hora.
+name: horas
+description: Use para medir e lançar as horas dos agentes no ClickUp. Lê o histórico das sessões (Claude Code, Codex, Grok, Gemini) e monta a proposta sem estimar nem sobrepor tempo da mesma empresa. Gatilhos "lança as horas", "medir horas dos agentes", "horas do worker", "fechar horas da semana", "quanto tempo foi gasto na task X". NÃO use para estimar esforço nem para cobrar valor por hora.
 ---
 
-# chrono
+# horas
 
 Regra do dono: todo serviço executado fica rastreado com **tempo medido** no ClickUp. Nada estimado, nada duplicado na mesma empresa, cada lançamento diz o que foi feito e quando, na task certa.
+
+**Também aciona com:** `/horas <janela|task>`, "lançar horas no ClickUp".
 
 **Argumento:** `$ARGUMENTS`: modo e janela. Vazio → pergunte a janela.
 
@@ -19,7 +21,7 @@ Regra do dono: todo serviço executado fica rastreado com **tempo medido** no Cl
 
 ## Configuração (fora do repositório)
 
-Empresas, prefixos de task e pastas vêm de `--empresas`, `$CHRONO_EMPRESAS` ou `~/.config/chrono/empresas.json`. Modelo: `<skill-dir>/empresas.example.json`. Workspace do ClickUp e nomes de clientes nunca entram na skill.
+Empresas, prefixos de task e pastas vêm de `--empresas`, `$HORAS_EMPRESAS` ou `~/.config/horas/empresas.json`. Modelo: `<skill-dir>/empresas.example.json`. Workspace do ClickUp e nomes de clientes nunca entram na skill.
 
 ## Token discipline
 
