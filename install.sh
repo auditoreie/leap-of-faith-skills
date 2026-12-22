@@ -60,7 +60,12 @@ while IFS= read -r -u 3 skillmd; do
       continue
     fi
     echo "Symlink existente para $name aponta para: $current"
-    read -r -p "  Substituir por $skill_dir? [y/N] " ans
+    ans=""
+    if [[ -t 0 ]]; then
+      read -r -p "  Substituir por $skill_dir? [y/N] " ans || ans=""
+    else
+      echo "  Sem terminal: mantido como está."
+    fi
     if [[ "$ans" =~ ^[Yy]$ ]]; then
       rm "$target"
       ln -s "$skill_dir" "$target"
@@ -77,18 +82,31 @@ while IFS= read -r -u 3 skillmd; do
   fi
 done 3< <(find "$SKILLS_SRC" -name SKILL.md -type f | sort)
 
-# Links quebrados que apontavam para este repo (skill removida ou renomeada): oferece remover.
+# Links deste repo sem SKILL.md no destino (skill removida ou renomeada): uma pergunta só.
+# Olha o SKILL.md, não a pasta: arquivo ignorado (__pycache__) mantém a pasta antiga viva.
 removed=0
+broken=()
 for link in "$SKILLS_DEST"/*; do
-  [[ -L "$link" && ! -e "$link" ]] || continue
-  dest="$(readlink "$link")"
-  [[ "$dest" == "$REPO_DIR/"* ]] || continue
-  read -r -p "Link quebrado $(basename "$link") -> $dest. Remover? [y/N] " ans
-  if [[ "$ans" =~ ^[Yy]$ ]]; then
-    rm "$link"
-    removed=$((removed + 1))
-  fi
+  [[ -L "$link" && ! -f "$link/SKILL.md" ]] || continue
+  [[ "$(readlink "$link")" == "$SKILLS_SRC/"* ]] || continue
+  broken+=("$link")
 done
+if [[ ${#broken[@]} -gt 0 ]]; then
+  echo ""
+  echo "${#broken[@]} link(s) quebrado(s) apontando para este repositório:"
+  for link in "${broken[@]}"; do
+    echo "  - $(basename "$link") -> $(readlink "$link")"
+  done
+  if [[ -t 0 ]]; then
+    read -r -p "Remover todos? [y/N] " ans || ans=""
+    if [[ "$ans" =~ ^[Yy]$ ]]; then
+      rm "${broken[@]}"
+      removed=${#broken[@]}
+    fi
+  else
+    echo "Sem terminal: nada foi removido. Rode ./install.sh num terminal para remover."
+  fi
+fi
 
 # Gate de validação: todo commit neste repo passa pelo scan antes de entrar.
 if [[ -d "$REPO_DIR/.git" && -d "$REPO_DIR/.githooks" ]]; then
@@ -102,6 +120,6 @@ fi
 
 echo ""
 echo "Resumo: $created criado(s), $relinked re-linkado(s), $removed removido(s), $skipped pulado(s)."
-echo "Primeira vez numa pasta de cliente? Abra o Claude nela e rode /onboarding-ecossistema (gera <raiz>/.claude/ecossistema.json, fora de repo público)."
+echo "Primeira vez numa pasta de cliente? Abra o Claude nela e rode /ecossistema (gera <raiz>/.claude/ecossistema.json, fora de repo público)."
 echo "Skills em $SKILLS_DEST:"
 ls -1 "$SKILLS_DEST" | sed 's/^/  - /'

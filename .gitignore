@@ -1,5 +1,5 @@
 # Segredos e credenciais — nunca versionar.
-# A validar-skill bloqueia estes padrões no PR; aqui eles nem chegam ao índice.
+# A /valida bloqueia estes padrões no PR; aqui eles nem chegam ao índice.
 .env
 .env.*
 !.env.example
