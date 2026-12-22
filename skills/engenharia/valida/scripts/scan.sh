@@ -252,7 +252,7 @@ while IFS= read -r f; do
   [[ "$(basename "$f")" == "SKILL.md" ]] || continue
   dir_name="$(basename "$(dirname "$f")")"
   head -1 "$f" | grep -q '^---$' || block "$f — frontmatter ausente (arquivo precisa começar com '---')."
-  grep -qE '^description:[[:space:]]*.+' "$f" \
+  grep -qE '^description:[[:space:]]*.+' <<< "$(fm_raw description < "$f")" \
     || block "$f — campo 'description' ausente (é o que faz o Claude escolher a skill)."
   declared="$(fm_raw name < "$f" | sed -n '1{s/^name:[[:space:]]*//;s/[[:space:]]*$//;p;}')"
   check_name "$f" "$declared"

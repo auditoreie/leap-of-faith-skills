@@ -119,6 +119,10 @@ printf -- '---\n%s\n---\n\nname: ok\nToken discipline. Safe-mode.\n' "$boa" > sk
 roda skills/engenharia/ok
 espera "name só no corpo não vale" 1 "campo 'name' ausente"
 
+printf -- '---\nname: ok\n---\n\n%s\nToken discipline. Safe-mode.\n' "$boa" > skills/engenharia/ok/SKILL.md
+roda skills/engenharia/ok
+espera "description só no corpo não vale" 1 "campo 'description' ausente"
+
 echo ""
 if [[ "$fails" -gt 0 ]]; then
   echo "$fails teste(s) falharam."
