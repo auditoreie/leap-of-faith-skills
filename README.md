@@ -15,31 +15,31 @@ sessão, ele vira um arquivo que o agente carrega quando precisa e ignora quando
 leap-of-faith-skills/
 ├── skills/
 │   ├── engenharia/               ← como o agente trabalha
-│   │   ├── audita/   código morto, duplicação e ciclos num escopo TypeScript
-│   │   ├── investiga/         bug até a causa raiz antes de qualquer fix
-│   │   ├── coolify/           deploy no Coolify (OCI) com rollback por SHA
-│   │   ├── desmond/                  orquestração token-efficient (acionamento explícito)
-│   │   ├── delega/            modelo do subagente por complexidade e risco
-│   │   ├── entrevista/              entrevista em rodadas até fechar as decisões (primitiva)
-│   │   ├── frontend-design/          direção visual de UI (Anthropic, sem alteração)
-│   │   ├── juiz/                review de PR com gate de evidência e publicação única
-│   │   ├── migra/  expand/contract de schema Prisma sobre MongoDB
-│   │   ├── rebase/            rebase com backup ref e confirmação
-│   │   ├── incidente/      relatório factual de ataque/incidente em 7 pontos
+│   │   ├── audita/          código morto, duplicação e ciclos num escopo TypeScript
+│   │   ├── investiga/       bug até a causa raiz antes de qualquer fix
+│   │   ├── coolify/         deploy no Coolify (OCI) com rollback por SHA
+│   │   ├── desmond/         orquestração token-efficient (acionamento explícito)
+│   │   ├── delega/          modelo do subagente por complexidade e risco
+│   │   ├── entrevista/      entrevista em rodadas até fechar as decisões (primitiva)
+│   │   ├── frontend-design/ direção visual de UI (Anthropic, sem alteração)
+│   │   ├── juiz/            review de PR com gate de evidência e publicação única
+│   │   ├── migra/           expand/contract de schema Prisma sobre MongoDB
+│   │   ├── rebase/          rebase com backup ref e confirmação
+│   │   ├── incidente/       relatório factual de ataque/incidente em 7 pontos
 │   │   ├── reveza/          paralelismo e revezamento de agentes quando a cota acaba
-│   │   ├── testa/             testes certos dentro dos limites da máquina
-│   │   └── valida/            gate de contribuição: segredos, estrutura, escopo
+│   │   ├── testa/           testes certos dentro dos limites da máquina
+│   │   └── valida/          gate de contribuição: segredos, estrutura, escopo
 │   ├── gestao/                   ← fluxo de trabalho e rastreabilidade
-│   │   ├── task/               discovery + criação de task no ClickUp
-│   │   ├── aprende/        correção repetida vira checagem (lint, tipo, teste, gate)
-│   │   ├── ecossistema/   config por cliente (repos, ClickUp, GCP), fora do repo
-│   │   ├── orcamento/            orçamento com medição real, PERT e prêmio de risco
-│   │   ├── adr/           ADRs versionados + tasks locais
-│   │   └── release/    PR de release com changelog e toggles conferidos no diff
+│   │   ├── task/            discovery + criação de task no ClickUp
+│   │   ├── aprende/         correção repetida vira checagem (lint, tipo, teste, gate)
+│   │   ├── ecossistema/     config por cliente (repos, ClickUp, GCP), fora do repo
+│   │   ├── orcamento/       orçamento com medição real, PERT e prêmio de risco
+│   │   ├── adr/             ADRs versionados + tasks locais
+│   │   └── release/         PR de release com changelog e toggles conferidos no diff
 │   └── integracoes/              ← plataformas externas
-│       ├── consulta/           doc versionada via Context7
-│       ├── logs/                 observabilidade somente leitura no GCP
-│       └── whatsapp/                WhatsApp Business Platform (Cloud API/Graph API)
+│       ├── consulta/        doc versionada via Context7
+│       ├── logs/            observabilidade somente leitura no GCP
+│       └── whatsapp/        WhatsApp Business Platform (Cloud API/Graph API)
 ├── docs/creating-skills.md       ← como criar e documentar uma skill
 ├── CONTRIBUTING.md               ← fluxo de fork, PR e backlog de ideias
 ├── HOWTO.md                      ← uso de cada skill no dia a dia
@@ -95,6 +95,35 @@ campos, repos e mapa GCP ficam em `<raiz>/.claude/ecossistema.json` e `ecossiste
 | **`/whatsapp`** | Referência curada da WhatsApp Business Platform: templates (incluindo header de vídeo por Resumable Upload), ciclo de vida de números, webhooks com HMAC SHA-256, Flows com endpoint criptografado, analytics, Embedded Signup/Tech Provider e códigos de erro reais. Detalhe em `references/`, com scripts em TypeScript. |
 | **`/logs`** | Observabilidade somente leitura no GCP (Cloud Run, Cloud Build, Error Reporting, Firebase Hosting) enquanto não há Sentry: logs por serviço/janela/texto, revisões e tráfego, deploys recentes, grupos de erro. |
 | **`/consulta`** | Documentação atualizada e versionada via Context7 CLI (`npx ctx7`) antes de responder de memória, com IDs pré-resolvidos para NestJS, Prisma, Angular, RxJS, Jest e outras. |
+
+## Mudou de nome em 22/12/2026
+
+Depois do `git pull`, rode `./install.sh`: ele cria os links novos e oferece remover os antigos.
+
+| Antigo | Novo |
+|---|---|
+| `julgar-pr` | `/juiz` |
+| `entrevistar` | `/entrevista` |
+| `debug-causa-raiz` | `/investiga` |
+| `rodar-testes` | `/testa` |
+| `auditoria-arquitetural` | `/audita` |
+| `validar-skill` | `/valida` |
+| `migracao-segura-prisma-mongo` | `/migra` |
+| `consultar-docs` | `/consulta` |
+| `licoes-aprendidas` | `/aprende` |
+| `despachar-dev` | `/delega` |
+| `revezar-agentes` | `/reveza` |
+| `criar-task` | `/task` |
+| `project-ledger` | `/adr` |
+| `gerar-release` | `/release` |
+| `rebase-seguro` | `/rebase` |
+| `orcar-projeto` | `/orcamento` |
+| `relatorio-seguranca` | `/incidente` |
+| `logs-gcp` | `/logs` |
+| `onboarding-ecossistema` | `/ecossistema` |
+| `deploy-coolify` | `/coolify` |
+| `meta-waba` | `/whatsapp` |
+| `aparelho-android-teste` | `/celular` |
 
 ## Começando
 
