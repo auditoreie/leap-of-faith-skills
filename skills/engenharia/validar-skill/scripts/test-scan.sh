@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-scan.sh — testa as regras de descrição do scan.sh num repositório temporário.
+# test-scan.sh — testa regras do scan.sh num repositório temporário.
 #
 # Uso: ./test-scan.sh      (exit 0 = tudo passou)
 
@@ -52,61 +52,48 @@ espera() {
 }
 
 skill antiga "description: $(desc_de 500)"
+skill em-bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')"
 commit base
 git checkout -q -b mudanca
 
 skill antiga "description: $(desc_de 500)" "Corpo novo."
-roda
+skill em-bloco "$(printf 'description: >-\n  Investiga um erro\n  em várias linhas.')" "Corpo novo."
+roda skills/engenharia/antiga
 espera "longa sem mudança só avisa" 0 "igual à da base"
+roda skills/engenharia/em-bloco
+espera "antiga em >- sem mudança só avisa" 0 "igual à da base"
 
 roda "$TMP/skills/engenharia/antiga/SKILL.md"
 espera "catraca vale com caminho absoluto, como no pre-commit" 0 "igual à da base"
 
 skill antiga "description: $(desc_de 501)"
 roda skills/engenharia/antiga
-espera "longa alterada bloqueia" 1 "501 caracteres (limite 400)"
+espera "longa alterada bloqueia" 1 "501 caracteres, acima do limite de 400"
 git checkout -q -- skills
 
-skill nova "description: $(desc_de 401)"
-roda skills/engenharia/nova
-espera "longa nova bloqueia e ensina a forma" 1 "Forma esperada: Use <quando|para|antes de|ao>"
+# nova <caso> <exit> <trecho esperado> <linhas de frontmatter>
+nova() {
+  skill nova "$4"
+  roda skills/engenharia/nova
+  espera "$1" "$2" "$3"
+}
 
-skill nova "description: $(desc_de 400 é)"
-roda skills/engenharia/nova
-espera "400 caracteres acentuados passam (acento conta 1)" 0 "0 bloqueio(s), 0 ressalva(s)"
-
-skill nova "description: $(desc_de 401 é)"
-roda skills/engenharia/nova
-espera "401 caracteres acentuados bloqueiam" 1 "401 caracteres"
-
-# 'Use ' + 200 + ' ' + 186 + ' NÃO use.' = 400
-skill nova "$(printf 'description: >-\n  Use %s\n  %s NÃO use.' "$(repete a 200)" "$(repete b 186)")"
-roda skills/engenharia/nova
-espera ">- com 400 passa" 0 "0 bloqueio(s)"
-
-skill nova "$(printf 'description: >-\n  Use %s\n  %s NÃO use.' "$(repete a 200)" "$(repete b 187)")"
-roda skills/engenharia/nova
-espera ">- medido inteiro" 1 "401 caracteres"
-
-skill nova "description: \"$(desc_de 400)\""
-roda skills/engenharia/nova
-espera "aspas não contam" 0 "0 bloqueio(s)"
-
-skill nova "$(printf 'description: %s\nwhen_to_use: %s' "$(desc_de 300)" "$(repete c 101)")"
-roda skills/engenharia/nova
-espera "when_to_use soma" 1 "401 caracteres"
-
-skill nova "description: Investiga um erro. NÃO use para revisão."
-roda skills/engenharia/nova
-espera "sem 'Use ' bloqueia" 1 "não começa com 'Use '"
-
-skill nova "description: Use quando algo quebrar."
-roda skills/engenharia/nova
-espera "sem 'NÃO use' bloqueia" 1 "não traz 'NÃO use'"
-
-skill nova "description: Use quando algo quebrar, antes de corrigir. NÃO use para revisão (isso é /review)."
-roda skills/engenharia/nova
-espera "descrição boa passa" 0 "VEREDICTO: APROVADO"
+nova "longa nova bloqueia e ensina a forma" 1 "Forma esperada" "description: $(desc_de 401)"
+nova "400 caracteres acentuados passam (acento conta 1)" 0 "0 bloqueio(s), 0 ressalva(s)" "description: $(desc_de 400 é)"
+nova "401 caracteres acentuados bloqueiam" 1 "401 caracteres" "description: $(desc_de 401 é)"
+nova "vazia com aspas duplas bloqueia" 1 "fora do formato" 'description: ""'
+nova "vazia com aspas simples bloqueia" 1 "fora do formato" "description: ''"
+nova "bloco sem texto bloqueia" 1 "fora do formato" "description: >-"
+nova "aspas com comentário bloqueia pelo formato" 1 "fora do formato" "description: \"$(desc_de 100)\" # nota"
+nova "comentário no fim da linha bloqueia" 1 "fora do formato" "description: $(desc_de 100) # nota"
+nova "comentário indentado abaixo não conta" 0 "0 bloqueio(s)" "$(printf 'description: %s\n  # nota' "$(desc_de 400)")"
+nova "': ' sem aspas bloqueia" 1 "fora do formato" "description: Use para testar: sem aspas. NÃO use para nada."
+nova "texto continuado na linha de baixo bloqueia" 1 "fora do formato" "$(printf 'description: %s\n  e mais.' "$(desc_de 100)")"
+nova "when_to_use soma" 1 "401 caracteres" "$(printf 'description: %s\nwhen_to_use: %s' "$(desc_de 300)" "$(repete c 101)")"
+nova "when_to_use fora do formato bloqueia" 1 "fora do formato" "$(printf 'description: %s\nwhen_to_use: >-' "$(desc_de 100)")"
+nova "sem 'Use ' bloqueia" 1 "não começa com 'Use '" "description: Investiga um erro. NÃO use para revisão."
+nova "sem 'NÃO use' bloqueia" 1 "não traz 'NÃO use'" "description: Use quando algo quebrar."
+nova "descrição boa passa" 0 "VEREDICTO: APROVADO" "description: Use quando algo quebrar, antes de corrigir. NÃO use para revisão (isso é /review)."
 
 echo ""
 if [[ "$fails" -gt 0 ]]; then

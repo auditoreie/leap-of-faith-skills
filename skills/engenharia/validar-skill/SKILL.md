@@ -69,8 +69,8 @@ Para cada `SKILL.md` no alvo, verifique:
 - [ ] `name` em kebab-case e **idêntico ao basename da pasta** (o `install.sh` symlinka pelo
       basename — divergência gera skill instalada com nome que ninguém invoca).
 - [ ] `name` **único** no repo: `find skills -name SKILL.md | xargs dirname | xargs -n1 basename | sort | uniq -d` deve sair vazio.
-- [ ] `description` começa com `Use <situação>`, tem até 400 caracteres (com `when_to_use`) e traz
-      `NÃO use`. O `scan.sh` bloqueia; se ela não mudou em relação à base, é só ressalva.
+- [ ] `description` em uma linha, sem aspas em volta, sem `>` ou `|`, sem `: ` e sem ` #`; começa com
+      `Use <situação>`, tem até 400 caracteres (com `when_to_use`) e traz `NÃO use`. O `scan.sh` bloqueia; se ela não mudou em relação à base, é só ressalva.
 - [ ] Os primeiros 60 caracteres da `description` dizem **quando** usar, com gatilhos literais depois.
 - [ ] Está sob um tema válido: `skills/engenharia/`, `skills/gestao/` ou `skills/integracoes/`.
 - [ ] `SKILL.md` ≤ 150 linhas (detalhe extra vai pra arquivo lazy-load).

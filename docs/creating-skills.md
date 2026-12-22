@@ -83,6 +83,8 @@ começa pelo que a skill faz chega cortada antes de dizer quando usá-la. O form
 Use <quando|para|antes de|ao> <situação>. <O que faz, em uma frase>. <Gatilhos literais que importam>. NÃO use para <vizinha que de fato confunde> (isso é /<skill>).
 ```
 
+- **Uma linha só**, não vazia, sem aspas em volta, sem bloco (`>` ou `|`), sem `: ` e sem ` #`,
+  porque assim o texto é o próprio valor em YAML e o scanner não precisa interpretá-lo.
 - Os **primeiros 60 caracteres dizem a situação**: é o que sobrevive ao corte.
 - **Até 400 caracteres** no total, somando `when_to_use` se houver (acento conta 1).
 - **Gatilhos literais** são as frases que o usuário digita. Os que não couberem vão pro corpo.
@@ -118,6 +120,9 @@ verificação de assinatura."* Referência sem condição de leitura vira leitur
 **Prefira script a prosa** quando a tarefa for determinística. Um `scan.sh` com grep custa alguns
 tokens e não erra; a mesma verificação descrita em prosa custa uma leitura inteira e depende do
 modelo não se distrair.
+
+Script de skill **não interpreta YAML nem Markdown livre com `sed` ou `awk`**: restrinja o formato
+aceito ou use um parser da biblioteca padrão.
 
 ## Princípios obrigatórios
 

@@ -31,75 +31,67 @@ warn()  { yell  "  ⚠️  $1"; warns=$((warns + 1)); }
 
 # --- descrição ---------------------------------------------------------------
 
-# Valor de um campo do frontmatter (stdin = SKILL.md), em uma linha só.
-# Entende valor simples, entre aspas, em bloco (>- |) e continuado nas linhas seguintes.
-fm_field() {
-  awk -v key="$1" '
+# Texto cru de um campo do frontmatter (stdin = SKILL.md): a linha da chave e as
+# indentadas abaixo dela. Não interpreta YAML.
+fm_raw() {
+  awk -v key="$1:" '
     { sub(/\r$/, "") }
-    NR == 1 { if ($0 !~ /^---[ \t]*$/) exit; next }
-    /^---[ \t]*$/ { exit }
-    on && /^([ \t]|$)/ {
-      line = $0; gsub(/^[ \t]+|[ \t]+$/, "", line)
-      if (line != "") v = (v == "" ? line : v " " line)
-      next
+    /^---[ \t]*$/ { if (NR > 1) exit; next }
+    on && !/^([ \t]|$)/ { exit }
+    index($0, key) == 1 { on = 1 }
+    on'
+}
+
+# Imprime o texto de um campo cru. Falha fora do formato aceito: "chave: texto" numa
+# linha só, sem aspas em volta, bloco, ': ' ou ' #'.
+field_value() {
+  printf '%s\n' "$1" | awk '
+    NR == 1 {
+      if (!sub(/^[a-z_]+:[ \t]+/, "") || $0 == "" || /^["\047>|#]/ || /:([ \t]|$)|[ \t]#/) exit 1
+      sub(/[ \t]+$/, ""); print; next
     }
-    on { exit }
-    index($0, key ":") == 1 {
-      v = substr($0, length(key) + 2); gsub(/^[ \t]+|[ \t]+$/, "", v)
-      if (v ~ /^[>|][0-9+-]*$/) v = ""
-      on = 1
-    }
-    END {
-      if (v ~ /^".*"$/) { v = substr(v, 2, length(v) - 2); gsub(/\\"/, "\"", v) }
-      else if (v ~ /^\047.*\047$/) { v = substr(v, 2, length(v) - 2); gsub(/\047\047/, "\047", v) }
-      printf "%s", v
-    }
-  '
+    !/^[ \t]*(#.*)?$/ { exit 1 }'
 }
 
 # Conta caracteres, não bytes: descarta os bytes de continuação do UTF-8.
 char_count() { printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' '; }
 
-# Refs contra as quais uma descrição conta como "já existia": a main e o ponto
-# onde a branch saiu dela (a main pode ter mudado a descrição depois).
-base_refs() {
-  local ref
-  for ref in origin/main main origin/master master; do
-    git rev-parse --verify -q "$ref" >/dev/null 2>&1 || continue
-    printf '%s\n' "$ref"
-    git merge-base HEAD "$ref" 2>/dev/null
-    return
-  done
-}
-
+# A catraca compara o texto cru, contra a main e contra o ponto onde a branch saiu
+# dela (a main pode ter mudado a descrição depois).
 unchanged_in_base() {
-  local f="$1" desc="$2" extra="$3" ref old
-  for ref in $(base_refs); do
+  local f="$1" base ref old
+  for base in origin/main main origin/master master; do
+    git rev-parse --verify -q "$base" >/dev/null 2>&1 && break
+  done
+  for ref in "$base" $(git merge-base HEAD "$base" 2>/dev/null); do
     old="$(git show "$ref:$f" 2>/dev/null)" || continue
-    [[ "$(printf '%s\n' "$old" | fm_field description)" == "$desc" ]] || continue
-    [[ "$(printf '%s\n' "$old" | fm_field when_to_use)" == "$extra" ]] && return 0
+    [[ "$(fm_raw description <<< "$old")$(fm_raw when_to_use <<< "$old")" == "$2" ]] && return 0
   done
   return 1
 }
 
 check_description() {
-  local f="$1" desc extra len problems=""
-  desc="$(fm_field description < "$f")"
-  [[ -z "$desc" ]] && return   # ausência já é reportada pela checagem de frontmatter
-  extra="$(fm_field when_to_use < "$f")"
-  len=$(( $(char_count "$desc") + $(char_count "$extra") ))
+  local f="$1" raw extra desc when="" len problems=""
+  raw="$(fm_raw description < "$f")"
+  [[ -z "$raw" ]] && return   # ausência já é reportada pela checagem de frontmatter
+  extra="$(fm_raw when_to_use < "$f")"
 
-  [[ "$len" -gt "$DESC_MAX" ]] && problems="passa do limite; "
-  [[ "$desc" == "Use "* ]] || problems="${problems}não começa com 'Use '; "
-  [[ "$desc$extra" == *"NÃO use"* ]] || problems="${problems}não traz 'NÃO use'; "
+  if desc="$(field_value "$raw")" && { [[ -z "$extra" ]] || when="$(field_value "$extra")"; }; then
+    len="$(char_count "$desc$when")"
+    [[ "$len" -gt "$DESC_MAX" ]] && problems="$len caracteres, acima do limite de $DESC_MAX; "
+    [[ "$desc" == "Use "* ]] || problems="${problems}não começa com 'Use '; "
+    [[ "$desc$when" == *"NÃO use"* ]] || problems="${problems}não traz 'NÃO use'; "
+  else
+    problems="fora do formato (uma linha, não vazia, sem aspas em volta, sem > ou |, sem ': ' nem ' #'); "
+  fi
   [[ -z "$problems" ]] && return
 
-  local msg="$f — descrição com $len caracteres (limite $DESC_MAX): ${problems%; }.
-      Forma esperada: Use <quando|para|antes de|ao> <situação>. <O que faz, em uma frase>. <Gatilhos literais>. NÃO use para <vizinha> (isso é /<skill>).
-      Os primeiros 60 caracteres dizem a situação; gatilhos e detalhes que não couberem vão pro corpo."
-  if unchanged_in_base "$f" "$desc" "$extra"; then
+  local msg="$f — descrição ${problems%; }.
+      Forma esperada, até $DESC_MAX caracteres: description: Use <quando|para|antes de|ao> <situação>. <O que faz>. <Gatilhos>. NÃO use para <vizinha> (isso é /<skill>).
+      Os primeiros 60 caracteres dizem a situação; o que não couber vai pro corpo."
+  if unchanged_in_base "$f" "$raw$extra"; then
     warn "$msg
-      (descrição igual à da base: ressalva. Ao alterá-la, vira bloqueio.)"
+      (igual à da base: ressalva. Ao alterá-la, vira bloqueio.)"
   else
     block "$msg"
   fi
