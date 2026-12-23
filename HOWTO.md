@@ -120,7 +120,7 @@ Graph, upload resumable, verificação de HMAC).
 2. `claude`
 3. `/adr init`
 4. Revise o `docs/adr/proposto-baseline.md` gerado (vira `0001` no aceite)
-5. Siga trabalhando — `/adr adr new <slug>` quando houver uma decisão digna de registro
+5. Siga trabalhando — `/adr new <slug>` quando houver uma decisão digna de registro
 
 ## Customização local
 

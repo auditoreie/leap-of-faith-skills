@@ -49,15 +49,15 @@ Protocolo **obrigatório**, vale com ou sem CI:
 
 ## Migração de repositório fora do padrão
 
-Caso real: `hmax-api-hub`, ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, status em português variado ("Aceita", "Aceita (hotfix)", "Proposta") e campos em formato próprio. Regra: **não renumerar, não reescrever, não mover**. Só registrar.
+Exemplo: um repositório com ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, status em português variado ("Aceita", "Aceita (hotfix)", "Proposta") e campos em formato próprio. Regra: **não renumerar, não reescrever, não mover**. Só registrar.
 
 1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
 2. Liste o que já existe como legado:
    `(cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO)` (subshell: não troca o diretório do passo seguinte)
 3. Nome de legado que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna do `LEGADO` (inteiro de 1 a 9999): `adr-007.md 7`. Nome numerado não leva coluna (o número do nome manda). `LEGADO` é validado inteiro antes de qualquer modo, inclusive `--proximo` e `--vencidos`: coluna ausente ou inválida, arquivo repetido ou inexistente é erro, para o próximo número livre contar esse ADR e não o repetir. O arquivo não é renomeado.
-4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, como link Markdown com o nome exato do arquivo (`[t](arquivo.md)` ou, com espaço no nome, `[t](<arquivo antigo.md>)`; texto solto, código e comentário HTML não contam, e comentário HTML no índice é erro). No `hmax-api-hub`, o ADR 003 do Borgo estava fora do índice; o índice passou a listar os dois 003, distintos pelo nome do arquivo.
+4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, como link Markdown com o nome exato do arquivo (`[t](arquivo.md)` ou, com espaço no nome, `[t](<arquivo antigo.md>)`; texto solto, código e comentário HTML não contam, e comentário HTML no índice é erro). Nesse exemplo, um dos ADRs 003 estava fora do índice; o índice passou a listar os dois, distintos pelo nome do arquivo.
 5. Para citar um ADR legado, use o nome do arquivo (`003-ttl-logs.md`), não só o número, enquanto houver ambiguidade.
-6. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no api-hub, `0013`).
+6. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no exemplo, `0013`).
 
 ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; não edite o antigo.
 
