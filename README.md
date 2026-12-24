@@ -63,7 +63,7 @@ precisam ser únicos.
 | **`/entrevista`** | Primitiva de perguntas (`/entrevista <tema>`): mapeia o tema como árvore de decisões, pergunta a cada rodada só a fronteira, numera as perguntas com a recomendação na frente, resolve sozinha o que é fato e para quando a fronteira esvazia e o usuário confirma. `/spec`, `/task` e `desmond` chamam esta. |
 | **`/juiz`** | Review de PR com régua de evidência (`/juiz 123 [publicar]`): roda o gate do próprio repo, passa o diff por scanner de bypass, obtém os achados pelo `/code-review`, verifica as afirmações do PR e só aceita texto que passe no `review_gate.py` (evidência obrigatória em blocker, máximo 5 nits, veredito consistente). Publica uma única review no GitHub só com `publicar`. Scripts vendorizados da the-judge (Tech Leads Club), ver `NOTICE.md`. |
 | **`/reveza`** | Paralelismo e controle quando os tokens acabam (`/reveza` com `status`, `bastão`, agente/conta ou `despachar <tarefa>`): escolhe agente, conta e modelo pelo peso da tarefa, despacha workers pelo Orca com ficha de prefixo fixo e relatório em schema, passa o bastão e mantém o registro de contas e resets no ai-memory, troca de conta por menu (`revezar`), e aplica os gates (worktree sem segredo, ai-jail opcional, sem push/deploy, no máximo 2 testes por vez na máquina). Guia de uso em `GUIA.md`. |
-| **`/valida`** | Gate de contribuição. Audita uma skill ou o PR inteiro antes de publicar: bloqueia segredo, `.env`, chave privada, PII e dado de cliente; valida frontmatter, nome único e estrutura; reprova escopo inválido e conteúdo prejudicial. Inclui `scripts/scan.sh`. |
+| **`/valida`** | Gate de contribuição. Audita uma skill ou o PR inteiro antes de publicar: bloqueia segredo, `.env`, chave privada, PII e nome de cliente (pela lista local `~/.config/valida/nomes.txt`; sem ela, avisa que não conferiu); valida frontmatter, nome único e estrutura; reprova escopo inválido e conteúdo prejudicial. Inclui `scripts/scan.sh`. |
 | **`/testa`** | Escolhe, escreve e roda os testes certos para uma mudança dentro dos limites da máquina (workers limitados, uma suíte por vez, nunca em background): detecta os comandos do repo, nomeia o invariante e reporta o que rodou e o que não rodou. |
 | **`/migra`** | Expand/contract para schema Prisma sobre MongoDB (sem Migrate): classifica a mudança, ordena deploy × `db push` × backfill idempotente com dry-run, e entrega o plano para a classe de risco `schema` do PR. |
 | **`/audita`** | Código morto, duplicação e ciclos de import num escopo TypeScript, com scanner `rg` + `madge` que entende DI do Nest e templates Angular; rastreia uso antes de declarar algo morto. |
@@ -153,8 +153,9 @@ isso é uma skill — e ela cabe aqui.
 1. **Fork** e branch a partir da `main`
 2. Escreva seguindo [docs/creating-skills.md](docs/creating-skills.md)
 3. **Use de verdade** algumas vezes antes de mandar
-4. Rode o gate: `./skills/engenharia/valida/scripts/scan.sh`
-5. Abra o PR
+4. Rode o gate: `./skills/engenharia/valida/scripts/scan.sh`. Nome de cliente só é barrado pela sua
+   lista `~/.config/valida/nomes.txt` ([como criar](CONTRIBUTING.md#lista-de-nomes-de-cliente))
+5. Confira o texto do PR (`scan.sh --texto corpo.md`) e abra o PR
 
 Correções contam tanto quanto skills novas: passo que quebrou porque a API mudou, `description` que
 dispara na hora errada, exemplo que não funciona mais. [CONTRIBUTING.md](CONTRIBUTING.md) tem o fluxo

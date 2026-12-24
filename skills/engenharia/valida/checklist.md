@@ -38,7 +38,9 @@ Ordem importa: revogar primeiro. Enquanto a chave for válida, o histórico limp
 - **Chaves privadas** (`.pem`, `.key`, `id_rsa`) e certificados com material privado.
 - **PII**: CPF, CNPJ, RG, telefone, endereço, e-mail pessoal, dados de saúde ou financeiros.
 - **Identidade de cliente**: razão social, slug de workspace, subdomínio, Project ID, nome de branch
-  que revele o cliente, print com dado real.
+  que revele o cliente, print com dado real. O `scan.sh` barra só o que está na lista local de nomes
+  (arquivo, caminho e, com `--texto`/`--pr`, o texto do PR); nome fora da lista, print e regra de
+  negócio dependem da leitura.
 - **URL interna** não pública (VPN, staging, painel administrativo).
 - **Dump de banco**, export de planilha, log de produção.
 

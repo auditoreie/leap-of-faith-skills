@@ -4,13 +4,28 @@
 # Uso:
 #   ./scan.sh                 # audita o diff contra a main
 #   ./scan.sh caminho [...]   # audita caminhos específicos (arquivo ou diretório)
+#   ./scan.sh --texto <arq|-> # audita um texto solto (descrição de PR antes de publicar)
+#   ./scan.sh --pr <N>        # audita título, descrição, branch e commits de um PR aberto
 #
-# Exit codes: 0 = limpo (pode ter ressalvas) · 1 = bloqueio encontrado · 3 = erro de uso.
+# Nomes de cliente: lista local, um por linha, em $VALIDA_NOMES
+# (padrão: $HOME/.config/valida/nomes.txt). A lista nunca entra no repositório.
+#
+# Exit codes: 0 = limpo (pode ter ressalvas) · 1 = bloqueio encontrado · 3 = erro de uso ou de leitura.
 #
 # NUNCA imprime o valor de um segredo — só arquivo, linha, tipo e um prefixo de 4 chars.
 # Compatível com bash 3.2 (macOS) e com o grep BSD/GNU (só ERE, sem -P).
 
 set -uo pipefail
+
+# Saída 0 ou 1 só depois do resumo. Qualquer outra parada vira 3: no bash 3.2, um erro
+# do 'set -u' com trap EXIT sairia com 0, que é "aprovado".
+done_ok=0
+tmp=""
+finish() {
+  [[ -n "$tmp" ]] && rm -rf "$tmp"
+  [[ "$done_ok" -eq 1 ]] || exit 3
+}
+trap finish EXIT
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SELF_DIR="skills/engenharia/valida"
@@ -26,8 +41,76 @@ red()  { printf '\033[31m%s\033[0m\n' "$1"; }
 yell() { printf '\033[33m%s\033[0m\n' "$1"; }
 grn()  { printf '\033[32m%s\033[0m\n' "$1"; }
 
-block() { red   "  ⛔ $1"; blocks=$((blocks + 1)); }
-warn()  { yell  "  ⚠️  $1"; warns=$((warns + 1)); }
+block() { red   "  ⛔ $(mask "$1")"; blocks=$((blocks + 1)); }
+warn()  { yell  "  ⚠️  $(mask "$1")"; warns=$((warns + 1)); }
+
+# --- nomes de cliente -------------------------------------------------------
+
+NAMES_RE=""
+
+# Tudo em LC_ALL=C: em locale UTF-8 o grep para no primeiro byte inválido da linha.
+# -a: e o GNU grep não suprime a linha que o traz.
+name_grep() { LC_ALL=C grep -a -iE "$@"; }
+
+# Em LC_ALL=C o -i só vale para ASCII; cada letra acentuada vira "(é|É)".
+ACENTOS='àÀ áÁ âÂ ãÃ äÄ åÅ çÇ èÈ éÉ êÊ ëË ìÌ íÍ îÎ ïÏ ñÑ òÒ óÓ ôÔ õÕ öÖ ùÙ úÚ ûÛ üÜ ýÝ'
+acentos_sed() {
+  local par min mai minusculas="" grupos="" half
+  for par in $ACENTOS; do
+    half=$((${#par} / 2))
+    min="${par:0:$half}"; mai="${par:$half}"
+    minusculas="${minusculas}s/$mai/$min/g;"
+    grupos="${grupos}s/$min/($min|$mai)/g;"
+  done
+  printf '%s%s' "$minusculas" "$grupos"
+}
+
+# Esconde os nomes da lista em qualquer mensagem (um caminho de arquivo pode trazê-los).
+mask() {
+  local s="$1" m
+  if [[ -n "$NAMES_RE" ]]; then
+    while IFS= read -r m; do
+      [[ -n "$m" ]] && s="${s//"$m"/***}"
+    done <<< "$(printf '%s\n' "$s" | name_grep -o -- "$NAMES_RE")"
+  fi
+  printf '%s' "$s"
+}
+
+# Monta uma única ERE com todos os nomes, escapados. Linha vazia casaria com tudo.
+load_names() {
+  local file="$1"
+  if [[ -e "$file" || -L "$file" ]]; then
+    # lista que existe e não dá para ler não é lista ausente: quem a criou acha que está protegido
+    [[ -f "$file" && -r "$file" ]] \
+      || { echo "Erro: a lista de nomes existe e não dá para ler (permissão, pasta ou link quebrado): $file" >&2; exit 3; }
+    NAMES_RE="$(LC_ALL=C sed -e $'1s/^\xef\xbb\xbf//' -e 's/\r//g' \
+        -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' \
+        -e 's/[][\\.^$*+?(){}|]/\\&/g' \
+        -e "$(acentos_sed)" \
+        -e 's/[[:space:]][[:space:]]*/[ ._-]?/g' "$file" | paste -s -d '|' -)" \
+      || { echo "Erro: falha ao ler a lista de nomes: $file" >&2; exit 3; }
+  fi
+  if [[ -z "$NAMES_RE" ]]; then
+    warn "nome de cliente não foi conferido: lista ausente ou sem nomes em $file
+      Crie o arquivo (fora do repositório), um nome por linha; '#' é comentário. Outro caminho: VALIDA_NOMES."
+    return
+  fi
+  printf 'x\n' | name_grep -q -- "$NAMES_RE"
+  [[ $? -ge 2 ]] && { echo "Lista de nomes inválida: $file" >&2; exit 3; }
+}
+
+# check_names <arquivo> <rótulo>: um bloqueio por linha que traz um nome da lista.
+# Aqui scan-ignore não vale: quem escreve a linha não pode se liberar sozinho.
+check_names() {
+  local f="$1" shown="$2" hits status num
+  [[ -z "$NAMES_RE" ]] && return
+  hits="$(name_grep -n -- "$NAMES_RE" "$f")"
+  status=$?
+  [[ "$status" -ge 2 ]] && { echo "Não consegui ler $(mask "$shown")" >&2; exit 3; }
+  while IFS= read -r num; do
+    [[ -n "$num" ]] && block "$shown:$num — nome de cliente da sua lista; troque por um placeholder (ex.: provider-1)."
+  done <<< "$(printf '%s\n' "$hits" | LC_ALL=C cut -s -d: -f1)"
+}
 
 # --- descrição ---------------------------------------------------------------
 
@@ -113,70 +196,7 @@ check_name() {
   fi
 }
 
-# --- alvo -------------------------------------------------------------------
-
-cd "$REPO_DIR" || exit 3
-
-files=""
-if [[ $# -gt 0 ]]; then
-  for p in "$@"; do
-    if [[ -d "$p" ]]; then
-      files="$files$(find "$p" -type f -not -path '*/.git/*')"$'\n'
-    elif [[ -f "$p" ]]; then
-      files="$files$p"$'\n'
-    else
-      echo "Caminho inexistente: $p" >&2
-      exit 3
-    fi
-  done
-else
-  base="main"
-  git rev-parse --verify "$base" >/dev/null 2>&1 || base="master"
-  files="$(git diff --name-only "$base...HEAD" 2>/dev/null; git diff --name-only; git ls-files --others --exclude-standard)"
-fi
-
-# normaliza: existentes, únicos e relativos à raiz (o pre-commit passa caminho absoluto)
-root="$(pwd -P)"
-files="$(printf '%s\n' "$files" | sed '/^$/d' | while IFS= read -r f; do
-  [[ -f "$f" ]] || continue
-  abs="$(cd "$(dirname "$f")" && pwd -P)/$(basename "$f")"
-  printf '%s\n' "${abs#"$root"/}"
-done | sort -u)"
-
-if [[ -z "$files" ]]; then
-  grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
-  exit 0
-fi
-
-n_files="$(printf '%s\n' "$files" | wc -l | tr -d ' ')"
-echo "🔎 scan.sh — $n_files arquivo(s)"
-echo ""
-
-# --- 1. nomes de arquivo proibidos -----------------------------------------
-
-FORBIDDEN_NAMES='(^|/)(\.env($|\..*)|\.envrc|.*\.pem$|.*\.key$|.*\.p12$|.*\.pfx$|.*\.jks$|.*\.keystore$|id_rsa.*|id_dsa.*|id_ecdsa.*|id_ed25519.*|credentials(\.json)?$|service-account.*\.json$|\.npmrc$|\.pypirc$|\.netrc$|plane_config\.json$|ecossistema\.json$|gcp-servicos\.md$|.*\.sqlite3?$|.*\.dump$|.*\.bak$)'
-
-while IFS= read -r f; do
-  [[ -z "$f" ]] && continue
-  if printf '%s' "$f" | grep -qE -- "$FORBIDDEN_NAMES"; then
-    block "$f — arquivo proibido no repositório (credencial/estado local). Remova e adicione ao .gitignore."
-  fi
-done <<< "$files"
-
-# --- 2. binários e arquivos pesados ----------------------------------------
-
-while IFS= read -r f; do
-  [[ -z "$f" ]] && continue
-  size=$(wc -c < "$f" | tr -d ' ')
-  if [[ "$size" -gt 1048576 ]]; then
-    block "$f — $((size / 1024)) KB (> 1 MB). Skill é texto; anexo pesado não entra."
-  fi
-  if ! grep -Iq . "$f" 2>/dev/null; then
-    block "$f — arquivo binário. Só texto versionado aqui."
-  fi
-done <<< "$files"
-
-# --- 3. credenciais, CPF e CNPJ (alta confiança = bloqueio) ----------------
+# --- conteúdo: credenciais, CPF e CNPJ (alta confiança = bloqueio) ----------
 
 # Formato: <rótulo>|<regex ERE>
 CRED_PATTERNS='
@@ -207,23 +227,219 @@ Caminho absoluto de máquina|/(Users|home)/[a-zA-Z0-9._-]+/
 '
 
 scan_file() {
-  local f="$1" label regex hits line num prefix
+  local f="$1" shown="${4:-$1}" label regex hits line num prefix
   while IFS='|' read -r label regex; do
     [[ -z "$label" ]] && continue
-    hits="$(grep -nE -- "$regex" "$f" 2>/dev/null | grep -v 'scan-ignore' || true)"
+    hits="$(LC_ALL=C grep -a -nE -- "$regex" "$f" 2>/dev/null | LC_ALL=C grep -a -v 'scan-ignore' || true)"
     [[ -z "$hits" ]] && continue
     while IFS= read -r hit; do
       [[ -z "$hit" ]] && continue
       num="${hit%%:*}"
-      prefix="$(printf '%s' "$hit" | grep -oE -- "$regex" | head -1 | cut -c1-4)"
+      prefix="$(printf '%s' "$hit" | LC_ALL=C grep -a -oE -- "$regex" | head -1 | cut -c1-4)"
       if [[ "$2" == "block" ]]; then
-        block "$f:$num — $label (começa com '${prefix}…')"
+        block "$shown:$num — $label (começa com '${prefix}…')"
       else
-        warn "$f:$num — $label — confirme que não é dado real"
+        warn "$shown:$num — $label — confirme que não é dado real"
       fi
     done <<< "$hits"
   done <<< "$3"
 }
+
+# --- resumo -----------------------------------------------------------------
+
+resumo() {
+  done_ok=1
+  echo ""
+  [[ "$skipped_self" -gt 0 ]] && echo "(pulados $skipped_self arquivo(s) da própria /valida na busca de credencial — são a definição dos padrões)"
+  echo "Resumo: $blocks bloqueio(s), $warns ressalva(s)."
+
+  if [[ "$blocks" -gt 0 ]]; then
+    red "VEREDICTO: BLOQUEADO — resolva os bloqueios antes de abrir o PR."
+    echo "Se algum achado for credencial real: revogue e rotacione a chave. Remover do arquivo não basta —"
+    echo "o histórico do git preserva o valor commitado."
+    exit 1
+  fi
+
+  if [[ "$warns" -gt 0 ]]; then
+    yell "VEREDICTO: APROVADO COM RESSALVAS — dá pra abrir o PR, ajuste no review."
+    exit 0
+  fi
+
+  grn "VEREDICTO: APROVADO — nenhum bloqueante encontrado."
+  exit 0
+}
+
+# --- texto solto e PR -------------------------------------------------------
+
+usage() {
+  echo "Uso: scan.sh [caminho...] | scan.sh --texto <arquivo|-> | scan.sh --pr <número>" >&2
+  exit 3
+}
+
+# scan_text <arquivo> <rótulo>
+scan_text() {
+  check_names "$1" "$2"
+  scan_file "$1" block   "$CRED_PATTERNS"    "$2"
+  scan_file "$1" suspect "$SUSPECT_PATTERNS" "$2"
+}
+
+# read_pr <destino> <comando gh...>: qualquer falha de leitura encerra com 3.
+read_pr() {
+  local out="$1"; shift
+  gh "$@" > "$out" && return
+  echo "Erro: não consegui ler o PR pelo gh (rede, login ou número). Nada foi conferido." >&2
+  exit 3
+}
+
+names_file="${VALIDA_NOMES:-${HOME:-}/.config/valida/nomes.txt}"
+[[ "$names_file" == /* ]] || names_file="$PWD/$names_file"
+
+mode="files"
+case "${1:-}" in
+  --texto) [[ $# -eq 2 ]] || usage; mode="texto" ;;
+  --pr)    [[ $# -eq 2 && "$2" =~ ^[0-9]+$ ]] || usage; mode="pr" ;;
+  --*)     usage ;;
+esac
+
+tmp="$(mktemp -d)" || exit 3
+
+if [[ "$mode" == "texto" ]]; then
+  # lido antes do cd, para o caminho relativo valer a partir de quem chamou
+  src="$2"
+  [[ "$src" == "-" ]] && src="/dev/stdin"
+  { [[ ! -d "$src" ]] && cat -- "$src" 2>/dev/null | LC_ALL=C tr -d '\000' > "$tmp/texto"; } \
+    || { echo "Não consegui ler o arquivo passado ao --texto." >&2; exit 3; }
+  [[ -s "$tmp/texto" ]] || { echo "Texto vazio: nada foi conferido." >&2; exit 3; }
+  echo "🔎 scan.sh — texto"
+  load_names "$names_file"
+  scan_text "$tmp/texto" "texto"
+  resumo
+fi
+
+# --- alvo -------------------------------------------------------------------
+
+cd "$REPO_DIR" || exit 3
+
+if [[ "$mode" == "pr" ]]; then
+  command -v gh >/dev/null 2>&1 || { echo "Erro: gh não encontrado. Nada foi conferido." >&2; exit 3; }
+  read_pr "$tmp/titulo"    pr view "$2" --json title --jq .title
+  read_pr "$tmp/descricao" pr view "$2" --json body --jq .body
+  read_pr "$tmp/branch"    pr view "$2" --json headRefName --jq .headRefName
+  read_pr "$tmp/total"     api "repos/{owner}/{repo}/pulls/$2" --jq .commits
+  # a API lista no máximo 250 commits; acima disso a conferência ficaria pela metade
+  total="$(cat "$tmp/total")"
+  [[ "$total" =~ ^[0-9]{1,6}$ ]] \
+    || { echo "Erro: o gh não devolveu o total de commits do PR. Nada foi conferido." >&2; exit 3; }
+  [[ "$total" -le 250 ]] \
+    || { echo "Erro: PR com mais de 250 commits; a API não lista todos. Nada foi conferido." >&2; exit 3; }
+  # pela API paginada: o 'pr view' corta a lista de commits
+  read_pr "$tmp/commits"   api --paginate "repos/{owner}/{repo}/pulls/$2/commits" --jq '.[].commit.message'
+  echo "🔎 scan.sh — PR $2"
+  load_names "$names_file"
+  scan_text "$tmp/titulo"    "título"
+  scan_text "$tmp/descricao" "descrição"
+  scan_text "$tmp/branch"    "nome da branch"
+  scan_text "$tmp/commits"   "mensagens de commit"
+  resumo
+fi
+
+# --- lista de arquivos ------------------------------------------------------
+# Cada caminho listado ou é conferido ou o script para com 3. Não existe pulo: arquivo
+# apagado já fica fora na origem, pelo próprio git.
+
+stop() { echo "Erro: $(mask "$1") Nada foi conferido." >&2; exit 3; }
+
+load_names "$names_file"
+lista="$tmp/lista"   # caminhos separados por nulo, das três origens
+: > "$lista"
+
+if [[ $# -gt 0 ]]; then
+  for p in "$@"; do
+    if [[ -d "$p" ]]; then
+      # tudo que não é pasta, inclusive link; -H segue só o que veio na linha de comando
+      find -H "$p" ! -type d ! -path '*/.git/*' -print0 >> "$lista" 2>/dev/null \
+        || stop "não consegui listar a pasta $p."
+    elif [[ -f "$p" ]]; then
+      printf '%s\0' "$p" >> "$lista"
+    else
+      echo "Caminho inexistente: $p" >&2
+      exit 3
+    fi
+  done
+else
+  base=""
+  for b in main master; do
+    git rev-parse --verify -q "$b^{commit}" >/dev/null 2>&1 && { base="$b"; break; }
+  done
+  { [[ -n "$base" ]] && base="$(git merge-base "$base" HEAD 2>/dev/null)"; } \
+    || stop "não achei a base (main ou master) para comparar."
+  # contra a pasta de trabalho: junta commit, stage e disco; 'd' minúsculo tira os apagados
+  { git diff --name-only -z --diff-filter=d "$base" -- >> "$lista" 2>/dev/null &&
+    git ls-files -z --others --exclude-standard >> "$lista" 2>/dev/null; } \
+    || stop "não consegui listar os arquivos pelo git."
+fi
+
+# relativos à raiz (o pre-commit passa caminho absoluto)
+root="$(pwd -P)"
+files=""
+while IFS= read -r -d '' f; do
+  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${f//$'\n'/ }'; renomeie o arquivo."
+  [[ -f "$f" ]] || stop "não consegui abrir $f (link quebrado, pasta ou nome que não resolve)."
+  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $f."
+  rel="${abs#"$root"/}"
+  [[ "$rel" != -* ]] || rel="./$rel"   # senão grep e afins leem o nome como opção
+  files="$files$rel"$'\n'
+done < "$lista"
+files="$(printf '%s' "$files" | LC_ALL=C sort -u)" || stop "não consegui ordenar a lista de arquivos."
+
+if [[ -z "$files" ]]; then
+  grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
+  resumo
+fi
+
+n_files="$(printf '%s\n' "$files" | wc -l | tr -d ' ')"
+echo "🔎 scan.sh — $n_files arquivo(s)"
+echo ""
+
+# --- 0. nomes de cliente, no caminho e no conteúdo --------------------------
+# Vale também para os arquivos da própria /valida.
+
+if [[ -n "$NAMES_RE" ]]; then
+  while IFS= read -r f; do
+    [[ -z "$f" ]] && continue
+    block "$f — nome de cliente da sua lista no caminho; renomeie com um placeholder (ex.: provider-1)."
+  done <<< "$(printf '%s\n' "$files" | name_grep -- "$NAMES_RE")"
+  while IFS= read -r f; do
+    grep -Iq . "$f" 2>/dev/null || continue   # binário é reportado abaixo
+    check_names "$f" "$f"
+  done <<< "$files"
+fi
+
+# --- 1. nomes de arquivo proibidos -----------------------------------------
+
+FORBIDDEN_NAMES='(^|/)(\.env($|\..*)|\.envrc|.*\.pem$|.*\.key$|.*\.p12$|.*\.pfx$|.*\.jks$|.*\.keystore$|id_rsa.*|id_dsa.*|id_ecdsa.*|id_ed25519.*|credentials(\.json)?$|service-account.*\.json$|\.npmrc$|\.pypirc$|\.netrc$|plane_config\.json$|ecossistema\.json$|gcp-servicos\.md$|.*\.sqlite3?$|.*\.dump$|.*\.bak$)'
+
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
+  if printf '%s' "$f" | grep -qE -- "$FORBIDDEN_NAMES"; then
+    block "$f — arquivo proibido no repositório (credencial/estado local). Remova e adicione ao .gitignore."
+  fi
+done <<< "$files"
+
+# --- 2. binários e arquivos pesados ----------------------------------------
+
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
+  size=$(wc -c < "$f" | tr -d ' ')
+  if [[ "$size" -gt 1048576 ]]; then
+    block "$f — $((size / 1024)) KB (> 1 MB). Skill é texto; anexo pesado não entra."
+  fi
+  if ! grep -Iq . "$f" 2>/dev/null; then
+    block "$f — arquivo binário. Só texto versionado aqui."
+  fi
+done <<< "$files"
+
+# --- 3. credenciais, CPF e CNPJ --------------------------------------------
 
 while IFS= read -r f; do
   [[ -z "$f" ]] && continue
@@ -284,7 +500,7 @@ while IFS= read -r f; do
   grep -Iq . "$f" 2>/dev/null || continue
   while IFS='|' read -r label regex; do
     [[ -z "$label" ]] && continue
-    hits="$(grep -nE -- "$regex" "$f" 2>/dev/null | grep -v 'scan-ignore' || true)"
+    hits="$(LC_ALL=C grep -a -nE -- "$regex" "$f" 2>/dev/null | LC_ALL=C grep -a -v 'scan-ignore' || true)"
     [[ -z "$hits" ]] && continue
     while IFS= read -r hit; do
       [[ -z "$hit" ]] && continue
@@ -293,23 +509,4 @@ while IFS= read -r f; do
   done <<< "$HARMFUL"
 done <<< "$files"
 
-# --- resumo -----------------------------------------------------------------
-
-echo ""
-[[ "$skipped_self" -gt 0 ]] && echo "(pulados $skipped_self arquivo(s) da própria /valida — são a definição dos padrões)"
-echo "Resumo: $blocks bloqueio(s), $warns ressalva(s)."
-
-if [[ "$blocks" -gt 0 ]]; then
-  red "VEREDICTO: BLOQUEADO — resolva os bloqueios antes de abrir o PR."
-  echo "Se algum achado for credencial real: revogue e rotacione a chave. Remover do arquivo não basta —"
-  echo "o histórico do git preserva o valor commitado."
-  exit 1
-fi
-
-if [[ "$warns" -gt 0 ]]; then
-  yell "VEREDICTO: APROVADO COM RESSALVAS — dá pra abrir o PR, ajuste no review."
-  exit 0
-fi
-
-grn "VEREDICTO: APROVADO — nenhum bloqueante encontrado."
-exit 0
+resumo

@@ -41,7 +41,26 @@ git fetch upstream && git checkout -b feat/minha-skill upstream/main
 # 6. Commit (conventional commits, uma linha) e PR pro upstream
 git commit -m "feat(skill/nome): resumo em uma linha"
 git push origin feat/minha-skill
+
+# 7. Confira a descrição antes de criar o PR, e o PR inteiro depois de aberto
+./skills/engenharia/valida/scripts/scan.sh --texto corpo.md
+gh pr create --title "..." --body-file corpo.md
+./skills/engenharia/valida/scripts/scan.sh --pr <N>
 ```
+
+## Lista de nomes de cliente
+
+O gate só barra nome de cliente que estiver na sua lista. Ela fica fora do repositório (nunca a
+commite) e, sem ela, a `valida` avisa que não conferiu.
+
+```bash
+mkdir -p ~/.config/valida
+$EDITOR ~/.config/valida/nomes.txt   # um nome por linha; '#' é comentário; outro caminho: VALIDA_NOMES
+```
+
+A busca ignora maiúscula, acha o nome colado em domínio ou código de task e trata espaço como espaço,
+hífen, ponto, sublinhado ou nada. Acento conta: liste as duas grafias se houver. Nome curto ou que
+também é palavra comum dá alarme falso; use a forma mais específica.
 
 ## O gate é obrigatório e automático
 
@@ -70,7 +89,7 @@ Agente nunca usa `--no-verify`; emergência é decisão de uma pessoa, explicada
 - [ ] `description` começa com `Use <situação>`, tem até 400 caracteres, gatilhos literais e "NÃO use para…"
 - [ ] Declara **Token discipline** e **Safe-mode**
 - [ ] `SKILL.md` ≤ 150 linhas, detalhe em lazy-load
-- [ ] Zero segredo, zero dado de cliente, zero path absoluto de máquina
+- [ ] Zero segredo, zero dado de cliente (também no título, na descrição, na branch e nos commits), zero path absoluto de máquina
 - [ ] Foi **usada de verdade** pelo menos algumas vezes antes do PR
 - [ ] Passa na `/valida`
 

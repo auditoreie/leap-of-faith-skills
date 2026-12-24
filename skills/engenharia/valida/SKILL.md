@@ -56,9 +56,21 @@ O script varre e retorna exit code `1` se achar qualquer bloqueante:
 | **Arquivo proibido** | `.env` e variantes, `*.pem`, `*.key`, `id_rsa`, `*.p12`, `*.pfx`, `credentials.json`, `service-account*.json`, `.npmrc`, `.pypirc`, `plane_config.json`, `*.sqlite`, dumps de banco |
 | **Credencial no conteúdo** | Chaves Anthropic/OpenAI, tokens GitHub, AWS Access Key, Slack, Meta/Graph, Google API, Stripe live, `plane_api_`, blocos `BEGIN PRIVATE KEY`, JWT, senha embutida em URL |
 | **Documento pessoal** | CPF e CNPJ formatados |
+| **Nome de cliente** | Só os da lista local, no conteúdo e no caminho, inclusive nos arquivos da própria `valida` |
 | **Binário/peso** | Arquivo binário ou > 1 MB (skill é texto; binário costuma ser vazamento acidental) |
 
 Qualquer achado da tabela é **BLOQUEIO**. Não existe "commita assim mesmo".
+
+**Lista de nomes:** `~/.config/valida/nomes.txt` (ou `VALIDA_NOMES`), fora do repositório, um nome por
+linha, `#` comenta. Nome curto ou que também é palavra comum dá alarme falso: use a forma mais
+específica. Sem a lista, o script avisa que **não conferiu** nome de cliente.
+
+O texto do PR também é publicado. Confira-o com o script (nome, credencial, CPF, CNPJ e ressalvas):
+
+```bash
+./skills/engenharia/valida/scripts/scan.sh --texto corpo.md   # antes do gh pr create/edit; "-" lê a entrada padrão
+./skills/engenharia/valida/scripts/scan.sh --pr <N>           # PR aberto: título, descrição, branch e commits
+```
 
 O script **só avisa** (ressalva) em telefone com DDI e número de cartão. E-mail pessoal ele não
 detecta: confira na leitura. Os três são ressalva; se o dado for de pessoa real, reporte como bloqueio.

@@ -136,7 +136,9 @@ aceito ou use um parser da biblioteca padrão.
 2. **Safe-mode explícito** — toda skill declara o que nunca faz sem confirmação. Skill não faz git,
    não deleta arquivo, não chama API externa sem comando do usuário.
 3. **Sem segredo, sem dado de cliente** — placeholders sempre (`provider-1`, `PROJ-25`,
-   `<workspace>`). Credencial se lê de config local, nunca do corpo da skill.
+   `<workspace>`). Credencial se lê de config local, nunca do corpo da skill. A `valida` só barra nome
+   de cliente que esteja na lista local `~/.config/valida/nomes.txt`, e sem ela avisa que não conferiu
+   ([como criar](../CONTRIBUTING.md#lista-de-nomes-de-cliente)).
 4. **Roteamento por intent** — se a skill tem várias operações, decida por `$ARGUMENTS` logo no topo.
 5. **Output com valor percebido** — a operação principal termina com um resumo curto: o que mudou e
    o que vale fazer em seguida.
@@ -168,7 +170,8 @@ aceito ou use um parser da biblioteca padrão.
 3. Itere com base no uso real — principalmente na `description`, que só se calibra vendo a skill
    disparar (ou não) nas situações certas.
 4. **Rode o gate antes do PR:** `/valida` (ou `./skills/engenharia/valida/scripts/scan.sh`).
-5. Abra o PR. Veja [CONTRIBUTING.md](../CONTRIBUTING.md) pro fluxo de fork e review.
+5. Confira o texto do PR (`scan.sh --texto corpo.md`), abra o PR e rode `scan.sh --pr <N>`. Veja
+   [CONTRIBUTING.md](../CONTRIBUTING.md) pro fluxo de fork e review.
 
 ## Antipadrões
 
