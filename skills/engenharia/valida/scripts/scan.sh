@@ -369,7 +369,7 @@ if [[ $# -gt 0 ]]; then
     if [[ -d "$p" ]]; then
       # tudo que não é pasta, inclusive link; -H segue só o que veio na linha de comando
       find -H "$p" ! -type d ! -path '*/.git/*' -print0 >> "$lista" 2>/dev/null \
-        || stop "não consegui listar a pasta $p."
+        || stop "não consegui listar a pasta $arg."
     elif [[ -f "$p" ]]; then
       printf '%s\0' "$p" >> "$lista"
     else
@@ -394,9 +394,10 @@ fi
 root="$(pwd -P)"
 files=""
 while IFS= read -r -d '' f; do
-  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${f//$'\n'/ }'; renomeie o arquivo."
-  [[ -f "$f" ]] || stop "não consegui abrir $f (link quebrado, pasta ou nome que não resolve)."
-  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $f."
+  shown="${f#"$from"/}"
+  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${shown//$'\n'/ }'; renomeie o arquivo."
+  [[ -f "$f" ]] || stop "não consegui abrir $shown (link quebrado, pasta ou nome que não resolve)."
+  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $shown."
   rel="${abs#"$root"/}"
   [[ "$rel" != -* ]] || rel="./$rel"   # senão grep e afins leem o nome como opção
   files="$files$rel"$'\n'

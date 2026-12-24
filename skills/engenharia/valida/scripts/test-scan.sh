@@ -431,6 +431,7 @@ for caso in 'aspas:docs/a"b.md' 'barra invertida:docs/a\b.md' $'quebra de linha:
   volta; echo "da acme" > "$arq"; commit x
   roda;        espera "$rotulo: diff contra a main" "$saida" "$trecho"
   roda docs;   espera "$rotulo: pasta" "$saida" "$trecho"
+  [[ "$saida" == 3 ]] && espera "$rotulo: erro mostra o caminho como foi passado" 3 "no nome de 'docs/"
   roda "$arq"; espera "$rotulo: caminho passado" "$saida" "$trecho"
   volta; echo "da acme" > "$arq"
   roda;        espera "$rotulo: não rastreado" "$saida" "$trecho"
