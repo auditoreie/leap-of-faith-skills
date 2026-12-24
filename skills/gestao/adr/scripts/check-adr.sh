@@ -79,10 +79,13 @@ if [ -f "$dir/README.md" ]; then
   indice=$(tr -d '\r' < "$dir/README.md" | sed -nE 's/^ {0,3}([-*] {1,4}|\| *)\[[^][`]+\]\(//p')
 fi
 no_indice() {  # no_indice <arquivo> <rótulo> <motivo>: erro com a linha a colar se não estiver no índice
-  local l alvo=$1
-  while IFS= read -r l; do case "$l" in "$1)"*|"<$1>)"*) return ;; esac; done <<< "$indice"
+  local l r alvo=$1   # nome com espaço só vale como <arquivo>
+  while IFS= read -r l; do
+    case "$l" in "<$1>)"*) return ;; "$1)"*) [[ "$1" = *" "* ]] || return 0 ;; esac
+  done <<< "$indice"
   case "$1" in *[!A-Za-z0-9._-]*) alvo="<$1>" ;; esac
-  err "$1" "$3; cole no índice (em tabela, troque '-' por '|') a linha: - [$(printf '%s' "$2" | tr -d '[]`')]($alvo)"
+  r=$(printf '%s' "$2" | tr -d '\\[]`<>')   # o que quebraria o link ou abriria comentário HTML
+  err "$1" "$3; cole no índice (em tabela, troque '-' por '|') a linha: - [${r:-ADR}]($alvo)"
 }
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
@@ -120,6 +123,7 @@ done
 
 if [ "$modo" = proximo ]; then
   max=$(printf '%s' "$nums" | awk -F'\t' 'NF && $1>m { m=$1 } END{print m+0}')
+  [ "$max" -lt 9999 ] || { echo "ERRO numeração: $max já está em uso; o próximo não cabe em 4 dígitos" >&2; exit 1; }
   printf '%04d\n' $((max + 1)); exit 0
 fi
 

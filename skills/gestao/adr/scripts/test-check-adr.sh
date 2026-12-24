@@ -76,7 +76,7 @@ adr "$T/sp dir/com espaço" 0001-a.md;                  espera 0 "diretório com
 adr "$T/leg" 0001-a.md; mkdir -p "$T/leg"; printf 'antigo com espaço.md 9\n' > "$T/leg/LEGADO"; echo 'sem formato' > "$T/leg/antigo com espaço.md"; echo '- [x](<antigo com espaço.md>)' >> "$T/leg/README.md"
 espera 0 "LEGADO com nome com espaço (índice com <>)" "$T/leg"
 adr "$T/leg2" 0001-a.md; printf 'antigo com espaço.md 9\n' > "$T/leg2/LEGADO"; echo 'sem formato' > "$T/leg2/antigo com espaço.md"; echo '- [x](antigo com espaço.md)' >> "$T/leg2/README.md"
-espera 0 "LEGADO com nome com espaço (índice sem <>)" "$T/leg2"
+espera 1 "LEGADO com nome com espaço (índice sem <>)" "$T/leg2"
 adr "$T/crlf" 0001-a.md; sed -i.bak 's/$/\r/' "$T/crlf/0001-a.md"; rm -f "$T/crlf/0001-a.md.bak"; espera 0 "arquivo CRLF" "$T/crlf"
 adr "$T/under" 0001-a.md; echo x > "$T/under/_modelo.md";  espera 0 "_*.md ignorado" "$T/under"
 # N1: template REAL (placeholders trocados por valores válidos), com o comentário HTML do template intacto
@@ -242,6 +242,10 @@ espera_msg "ERRO 0002-b.md: ausente do índice" "dois ADRs na mesma linha: só o
 assere "linha a colar, com título sem colchete nem crase" cola '- [0002 Usa x e y](0002-b.md)' "$T/n1"
 adr "$T/n2" 0001-a.md; echo x > "$T/n2/antigo com espaço.md"; echo 'antigo com espaço.md 9' > "$T/n2/LEGADO"
 assere "linha a colar de legado com espaço no nome" cola '- [antigo com espaço](<antigo com espaço.md>)' "$T/n2"
+echo x > "$T/n2/[].md"; echo '[].md 8' >> "$T/n2/LEGADO"
+assere "linha a colar com rótulo substituto (nome só de colchetes)" cola '- [ADR](<[].md>)' "$T/n2"
+adr "$T/n3" 0001-a.md "ti=Evitar <!-- em C:\\"; echo '# Índice' > "$T/n3/README.md"
+assere "linha a colar, com título sem marcador HTML nem barra invertida" cola '- [0001 Evitar !-- em C:](0001-a.md)' "$T/n3"
 # LEGADO validado antes de qualquer modo
 lgm() {  # lgm <dir> <linha(s) do LEGADO> <arquivos legados...>: 0001, 0006 e os legados
   local d=$1 l=$2; shift 2; adr "$d" 0001-a.md; adr "$d" 0006-f.md
@@ -259,6 +263,9 @@ for v in 0 10000 "$(printf '7%.0s' 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 
 done
 lgm "$T/g4" 'old.md 7\nfantasma.md 8' old.md; espera_msg "não existe" "linha sem arquivo existente" "$T/g4" --proximo
 lgm "$T/g4b" 'old.md 9999' old.md; espera 0 "coluna 9999 (limite)" "$T/g4b" --estrito
+assere "--proximo com 9999 ocupado é erro" saida "9999 já está em uso" "$T/g4b" --proximo
+lgm "$T/g4d" 'old.md 9998' old.md
+assere "--proximo com 9998 ocupado dá 9999" test "$(bash "$CHK" "$T/g4d" --proximo)" = 9999
 lgm "$T/g4c" 'old.md 0007' old.md; espera 0 "coluna com zeros à esquerda" "$T/g4c" --estrito
 total=$((total + 1)); if [ "$(bash "$CHK" "$T/g4c" --proximo)" = 0008 ]; then echo "ok   --proximo com coluna 0007"; else echo "FALHA --proximo com coluna 0007"; falhas=$((falhas + 1)); fi
 lgm "$T/g5" 'adr-a.md 7\nadr-b.md 7' adr-a.md adr-b.md; espera 0 "dois legados com o mesmo número (histórico)" "$T/g5" --estrito
