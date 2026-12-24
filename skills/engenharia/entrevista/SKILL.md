@@ -13,7 +13,7 @@ compartilhado. Quem chama recebe a tabela de decisões e segue (spec, task, plan
 **Alvo:** `$ARGUMENTS` — o tema (`migrar o envio de e-mail para fila`); vazio usa o assunto da
 conversa.
 
-**Também aciona com:** "fecha as decisões antes de codar", "interview me", `/entrevista <tema>`, tarefa com mais de uma decisão em aberto. É a primitiva de perguntas de /spec, /task e desmond. **Não é para:** executar o plano (isso vem depois da confirmação).
+**Também aciona com:** "fecha as decisões antes de codar", "interview me", `/entrevista <tema>`, tarefa com mais de uma decisão em aberto. É a primitiva de perguntas de /spec, /task, desmond e forja. **Não é para:** executar o plano (isso vem depois da confirmação).
 
 ## Token discipline
 

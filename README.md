@@ -17,6 +17,7 @@ leap-of-faith-skills/
 │   ├── engenharia/               ← como o agente trabalha
 │   │   ├── celular/         teste de app em Android físico Xiaomi sem chip
 │   │   ├── audita/          código morto, duplicação e ciclos num escopo TypeScript
+│   │   ├── forja/           feature atrelada às ADRs: grill-me → spec → TDD → gates em 3 famílias
 │   │   ├── investiga/       bug até a causa raiz antes de qualquer fix
 │   │   ├── coolify/         deploy no Coolify (OCI) com rollback por SHA
 │   │   ├── desmond/         orquestração token-efficient (acionamento explícito)
@@ -60,7 +61,7 @@ precisam ser únicos.
 | Skill | O que faz |
 |---|---|
 | **`desmond`** | Modo de orquestração de acionamento explícito (`/desmond`): planeja antes de agir, despacha cada trabalho pro agente mais barato que dá conta e reserva o modelo de fronteira pra síntese e decisão. Para tarefa grande e multi-arquivo com o mínimo de tokens. |
-| **`/entrevista`** | Primitiva de perguntas (`/entrevista <tema>`): mapeia o tema como árvore de decisões, pergunta a cada rodada só a fronteira, numera as perguntas com a recomendação na frente, resolve sozinha o que é fato e para quando a fronteira esvazia e o usuário confirma. `/spec`, `/task` e `desmond` chamam esta. |
+| **`/entrevista`** | Primitiva de perguntas (`/entrevista <tema>`): mapeia o tema como árvore de decisões, pergunta a cada rodada só a fronteira, numera as perguntas com a recomendação na frente, resolve sozinha o que é fato e para quando a fronteira esvazia e o usuário confirma. `/spec`, `/task`, `desmond` e `forja` chamam esta. |
 | **`/juiz`** | Review de PR com régua de evidência (`/juiz 123 [publicar]`): roda o gate do próprio repo, passa o diff por scanner de bypass, obtém os achados pelo `/code-review`, verifica as afirmações do PR e só aceita texto que passe no `review_gate.py` (evidência obrigatória em blocker, máximo 5 nits, veredito consistente). Publica uma única review no GitHub só com `publicar`. Scripts vendorizados da the-judge (Tech Leads Club), ver `NOTICE.md`. |
 | **`/reveza`** | Paralelismo e controle quando os tokens acabam (`/reveza` com `status`, `bastão`, agente/conta ou `despachar <tarefa>`): escolhe agente, conta e modelo pelo peso da tarefa, despacha workers pelo Orca com ficha de prefixo fixo e relatório em schema, passa o bastão e mantém o registro de contas e resets no ai-memory, troca de conta por menu (`revezar`), e aplica os gates (worktree sem segredo, ai-jail opcional, sem push/deploy, no máximo 2 testes por vez na máquina). Guia de uso em `GUIA.md`. |
 | **`/valida`** | Gate de contribuição. Audita uma skill ou o PR inteiro antes de publicar: bloqueia segredo, `.env`, chave privada, PII e nome de cliente (pela lista local `~/.config/valida/nomes.txt`; sem ela, avisa que não conferiu); valida frontmatter, nome único e estrutura; reprova escopo inválido e conteúdo prejudicial. Inclui `scripts/scan.sh`. |
@@ -70,6 +71,7 @@ precisam ser únicos.
 | **`/investiga`** | Bug até a causa raiz antes de qualquer fix: reproduz, instrumenta fronteiras, uma hipótese por vez, teste que falha primeiro; dois fixes falhos pela mesma premissa viram questão de desenho. |
 | **`/rebase`** | Rebase com backup ref, confirmação explícita, conflitos lidos dos dois lados e publicação só com `--force-with-lease` autorizado. |
 | **`/incidente`** | Relatório factual de ataque ou incidente de segurança em 7 pontos (quem, quando, quando conseguiu, o que conseguiu, alertas, bloqueio e próximos passos), somente leitura, com horários em Brasília (UTC-3), evidência de log e inventário ao vivo. |
+| **`/forja`** | Desenvolvimento atrelado às regras do repositório (`/forja <feature>`): ancora nos fatos (ADRs, CLAUDE.md, `.claude/gates.md`), interroga o desenvolvedor no estilo grill-me só sobre o que o código não responde (via `/entrevista`), sintetiza a spec, conduz TDD em fatias verticais e só declara pronto com cada regra de negócio e de segurança tocada ligada a um teste (salvo exceção aprovada pelo usuário e registrada no PR) e com os gates bloqueantes aplicáveis à fase e ao diff verdes nas três famílias: segurança, qualidade e regra de negócio; gate não bloqueante fica só registrado. O específico de cada repo mora em `.claude/gates.md` (modelo em `skills/engenharia/forja/templates/gates.md`). Princípios de Matt Pocock e Uncle Bob, com fontes em `skills/engenharia/forja/references/fontes.md`. Nunca faz push, merge nem deploy. |
 | **`/delega`** | Escolhe o modelo do subagente de desenvolvimento por complexidade (C1–C3) e risco (R1–R2), mostra a ficha de despacho e mede o custo por classe (`scripts/custo.py`). `desmond` usa esta tabela. |
 | **`/coolify`** | Serviço no Coolify da Auditore (OCI, ARM): imagem no GitHub Actions → GHCR → webhook, health check que testa o banco e rollback por SHA. |
 | **`frontend-design`** | Direção visual intencional ao construir ou refazer UI. Skill da Anthropic sem alteração (Apache 2.0, ver `NOTICE.md`). |
