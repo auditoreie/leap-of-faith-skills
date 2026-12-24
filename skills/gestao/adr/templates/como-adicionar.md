@@ -21,7 +21,7 @@ Quem faz o merge (dev ou bot de release) executa, um ADR por vez, depois da apro
 2. `bash scripts/check-adr.sh docs/adr --proximo` → número livre, ex.: `0007`.
 3. `git mv docs/adr/proposto-<slug>.md docs/adr/0007-<slug>.md`; título `# ADR-0007: ...`.
 4. `Status: Aceito`, `Decidido por: <nome>` (risco alto: `Owner (<nome>)`), `PR:` com a URL. Se substitui outro ADR, ponha `Substitui: ADR-NNNN` e, no antigo, `Status: Substituído por ADR-0007` (só agora, quando o número existe).
-5. Linha no `docs/adr/README.md`: `- [0007 Título](0007-<slug>.md) — uma frase com a decisão`.
+5. Linha no `docs/adr/README.md`: `- [0007 Título](0007-<slug>.md) — uma frase com a decisão` (índice em tabela: `| [0007 Título](0007-<slug>.md) | ... |`). O link vem primeiro na linha, um ADR por linha; se faltar, o check mostra a linha a colar.
 6. `bash scripts/check-adr.sh docs/adr --estrito` precisa dar `OK` **nessa árvore atualizada**. Commit, push e merge.
 
 Se outro ADR entrou no destino depois do passo 1, repita o aceite: o número pode ter mudado. Renomeie a partir do nome atual (`git mv docs/adr/<n-atual>-<slug>.md docs/adr/<n-novo>-<slug>.md`), atualize o título, a linha do índice e o `Status: Substituído por ADR-<n-novo>` do ADR antigo (se houver) e rode `bash scripts/check-adr.sh docs/adr --estrito` de novo.
@@ -40,13 +40,15 @@ O passo 6 reduz a chance de número repetido, mas não a elimina: dois PRs podem
 
 ## ADRs antigos fora do padrão
 
-Não renumere. Liste os arquivos antigos em `docs/adr/LEGADO` (um nome por linha) e garanta que todos estão no índice, como link Markdown com o nome exato (`[título](arquivo.md)`; com espaço no nome, `[título](<arquivo antigo.md>)`).
+Não renumere. Liste os arquivos antigos em `docs/adr/LEGADO` (um nome por linha) e garanta que todos estão no índice, uma linha por arquivo (`- [título](arquivo.md)`; com espaço no nome, `- [título](<arquivo antigo.md>)`).
 
 Nome que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna (inteiro de 1 a 9999), para contar na numeração: `adr-007.md 7`. Nome já numerado (`003-nome.md`) não leva coluna. `LEGADO` é validado antes de qualquer modo (inclusive `--proximo`): linha malformada, arquivo inexistente ou repetido, ou coluna ausente é erro, para que o próximo número não repita o do legado.
 
 ## Limites conhecidos
 
-- O índice (`docs/adr/README.md`) não pode conter comentário HTML (o check dá erro em todos os modos; tire o comentário do índice). Só vale link completo na mesma linha, `[texto](arquivo.md)` ou `[texto](<arquivo com espaço.md>)`, sem `./`, âncora ou título; linhas em bloco de código cercado e trechos entre crases não contam.
+- No índice (`docs/adr/README.md`), só conta a linha que começa com o link: `- [texto](arquivo.md)`, `* [texto](arquivo.md)` ou `| [texto](arquivo.md) |`. O texto não leva colchete nem crase; o destino é o nome exato do arquivo, sem `./`, âncora ou título. Link em outra posição, segundo link na linha e linha recuada com tab ou quatro espaços não contam.
+- Comentário HTML e cerca de código (linha que começa com três ou mais crases ou tis) no índice são erro em todos os modos: tire-os do índice.
+- O check lê a linha, não o Markdown renderizado: uma linha no formato conta mesmo dentro de um bloco HTML, como `<pre>`.
 - `não se aplica:` exige um motivo com ao menos três letras (`não se aplica: UI` reprova; `não se aplica: só UI` passa).
 - Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo. O mesmo arquivo repetido em `LEGADO`, coluna fora de 1 a 9999 ou coluna em nome já numerado são erro.
 - Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
