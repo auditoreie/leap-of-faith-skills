@@ -472,6 +472,80 @@ espera "hook: sem scanner no stage o commit aborta" 1 "o gate não rodou"
 volta
 cd "$TMP" || exit 3
 
+# --- chamada pelo atalho instalado (link em ~/.claude/skills) -------------------
+
+printf 'acme\n' > "$VALIDA_NOMES"
+repo_novo "$AUX/principal"
+git config core.hooksPath /dev/null
+P="$(pwd -P)"
+git worktree add -q "$AUX/copia" -b na-copia >/dev/null 2>&1
+W="$(cd "$AUX/copia" && pwd -P)"
+mkdir -p "$AUX/atalho/.claude/skills" "$AUX/fora" "$AUX/alheio/docs"
+ln -s "$P/skills/engenharia/valida" "$AUX/atalho/.claude/skills/valida"
+git init -q "$AUX/alheio"
+ATALHO="$AUX/atalho/.claude/skills/valida/scripts/scan.sh"
+
+# pelo <pasta> <argumentos...>: roda pelo atalho, a partir da pasta
+pelo() { local d="$1"; shift; out="$(cd "$d" && bash "$ATALHO" "$@" 2>&1)"; status=$?; }
+cat > "$AUX/bin/gh-pasta" <<'GH'
+#!/usr/bin/env bash
+pwd -P >> "$FAKE_PASTA"
+case "$*" in
+  *"--jq .commits") echo 1 ;;
+  *) echo limpo ;;
+esac
+GH
+chmod +x "$AUX/bin/gh-pasta"; mkdir -p "$AUX/ghp"; ln -s "$AUX/bin/gh-pasta" "$AUX/ghp/gh"
+
+for onde in "principal:$P" "worktree:$W"; do
+  rot="${onde%%:*}"; d="${onde#*:}"
+  echo "CPF 000.000.000-00" > "$d/docs/$rot.md"
+  pelo "$d";                  espera "atalho na $rot, sem argumento" 1 "docs/$rot.md:1 — CPF"
+  pelo "$d" docs;             espera "atalho na $rot, com caminho" 1 "docs/$rot.md:1 — CPF"
+  : > "$AUX/pasta.log"
+  out="$(cd "$d/docs" && PATH="$AUX/ghp:$PATH" FAKE_PASTA="$AUX/pasta.log" bash "$ATALHO" --pr 7 2>&1)"; status=$?
+  espera "atalho na $rot, --pr" 0 "VEREDICTO: APROVADO"
+  out="$(sort -u "$AUX/pasta.log")"; status=0
+  espera "atalho na $rot, o gh roda dentro dela" 0 "$d"
+  rm "$d/docs/$rot.md"
+done
+
+for fora in "$AUX/fora" "$AUX/alheio"; do
+  rot="${fora##*/}"
+  pelo "$fora";         espera "atalho $rot, sem argumento" 3 "de dentro do repositório"
+  echo "texto" > "$fora/a.md"
+  pelo "$fora" a.md;    espera "atalho $rot, com caminho" 3 "de dentro do repositório"
+  pelo "$fora" --pr 7;  espera "atalho $rot, --pr" 3 "de dentro do repositório"
+  echo "da acme" > "$fora/corpo.md"
+  pelo "$fora" --texto corpo.md; espera "atalho $rot, --texto continua funcionando" 1 "texto:1 — nome de cliente"
+done
+
+echo "CPF 000.000.000-00" > "$P/docs/t.md"
+out="$(cd "$AUX/fora" && bash "$P/skills/engenharia/valida/scripts/scan.sh" 2>&1)"; status=$?
+espera "pelo caminho do repositório, de fora dele, como antes" 1 "docs/t.md:1 — CPF"
+rm "$P/docs/t.md"
+
+# --- caminho relativo vale a partir de onde a pessoa está -----------------------
+
+mkdir -p "$P/docs/sub"; echo "CPF 000.000.000-00" > "$P/docs/sub/novo.md"
+out="$(cd "$P/docs/sub" && bash ../../skills/engenharia/valida/scripts/scan.sh novo.md 2>&1)"; status=$?
+espera "caminho relativo de uma subpasta" 1 "docs/sub/novo.md:1 — CPF"
+pelo "$P/docs/sub" novo.md; espera "caminho relativo de uma subpasta, pelo atalho" 1 "docs/sub/novo.md:1 — CPF"
+pelo "$P/docs/sub" .;       espera "ponto é a pasta atual" 1 "1 arquivo(s)"
+pelo "$P/docs" ./-x.md;     espera "caminho que não existe a partir da subpasta" 3 "Caminho inexistente"
+rm -r "$P/docs/sub"
+
+# --- clone sem main nem master local --------------------------------------------
+
+for r in main master; do
+  repo_novo "$AUX/remoto-$r"
+  git config core.hooksPath /dev/null
+  git update-ref "refs/remotes/origin/$r" "$base"; git branch -q -D main
+  echo "CPF 000.000.000-00" > docs/t.md; commit x
+  roda; espera "sem base local, usa origin/$r" 1 "docs/t.md:1 — CPF"
+done
+cd "$TMP" || exit 3
+
 echo ""
 if [[ "$fails" -gt 0 ]]; then
   echo "$fails teste(s) falharam."
