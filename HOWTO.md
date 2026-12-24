@@ -83,15 +83,20 @@ commit; ressalva passa e aparece no review. Confira com `git config core.hooksPa
 
 #### `/adr`
 
-Orquestra **decisões de engenharia** (ADRs versionados) e **trabalho ativo** (tasks locais, fora do
-git) em qualquer projeto.
+Orquestra **decisões de engenharia** como ADRs versionados em `docs/adr/`. A task do ClickUp é a fonte
+de verdade do trabalho; o ADR linka a task e o PR. Ciclo: `Proposto` no PR → `Aceito` no merge (risco
+alto: aceito pelo owner), com seção Segurança e LGPD e data de reavaliação.
 
-- `/adr init` — bootstrap: cria `docs/adr/` versionado, o ADR-0001 de baseline e o
-  workspace local de tasks
-- `task new <slug>` / `task close` — ao fechar, gera o ADR automaticamente
-- `adr new` — registra uma decisão avulsa
-- `sync notion` / `sync clickup` — sincroniza via MCP, só sob comando explícito
-- `status` — situação atual de tasks e ADRs
+- `/adr init` — bootstrap: cria `docs/adr/`, instala `scripts/check-adr.sh`, o guia manual,
+  o modelo e o checklist de PR no repositório, e gera o baseline provisório
+- `adr new <slug>` — registra uma decisão (arquivo provisório `proposto-<slug>.md`)
+- `adr accept <slug>` — no merge: número definitivo, `Aceito`, índice e check estrito
+- `adr review <n>` / `adr due` — reavaliação e lista de ADRs vencidos
+- `adr check` / `adr migrate` — roda o validador / registra ADRs antigos sem renumerar
+- `status` — últimos ADRs e vencidos
+- `task new/update/close` e `sync clickup` — opcionais (rascunho local); não fazem parte do fluxo básico
+
+Quem não usa Claude Code segue `skills/gestao/adr/templates/como-adicionar.md`.
 
 Detalhe em `skills/gestao/adr/SKILL.md` (+ `conventions.md`, lazy-load).
 
@@ -119,8 +124,8 @@ Graph, upload resumable, verificação de HMAC).
 1. `cd ~/seu/repo`
 2. `claude`
 3. `/adr init`
-4. Revise o `docs/adr/0001-baseline.md` gerado
-5. Siga trabalhando — `/adr task new <slug>` quando começar algo digno de registro
+4. Revise o `docs/adr/proposto-baseline.md` gerado (vira `0001` no aceite)
+5. Siga trabalhando — `/adr new <slug>` quando houver uma decisão digna de registro
 
 ## Customização local
 
@@ -173,5 +178,5 @@ Use isso como modelo quando o projeto tiver setup não-trivial. Não precisa cop
 |---|---|
 | Funciona em 2+ repositórios sem mudar comando/path/porta | `leap-of-faith-skills/skills/` |
 | Hardcoda algo do repositório (porta, tenant, endpoint, script do monorepo) | `<repo>/.claude/skills/` |
-| Orquestra fluxo cross-project (ADRs, sync com Notion/ClickUp) | `leap-of-faith-skills/skills/` |
+| Orquestra fluxo cross-project (ADRs com task do ClickUp) | `leap-of-faith-skills/skills/` |
 | Mistura regra geral com detalhe do repositório | Skill genérica aqui + skill fina no repo que a chama |

@@ -35,7 +35,7 @@ leap-of-faith-skills/
 │   │   ├── aprende/         correção repetida vira checagem (lint, tipo, teste, gate)
 │   │   ├── ecossistema/     config por cliente (repos, ClickUp, GCP), fora do repo
 │   │   ├── orcamento/       orçamento com medição real, PERT e prêmio de risco
-│   │   ├── adr/             ADRs versionados + tasks locais
+│   │   ├── adr/             ADRs versionados (task do ClickUp + PR)
 │   │   └── release/         PR de release com changelog e toggles conferidos no diff
 │   └── integracoes/              ← plataformas externas
 │       ├── consulta/        doc versionada via Context7
@@ -79,7 +79,7 @@ precisam ser únicos.
 
 | Skill | O que faz |
 |---|---|
-| **`/adr`** | Decisões de engenharia (ADRs versionados em `docs/adr/`) e trabalho ativo (tasks locais, fora do git). `init` faz o bootstrap do repositório; fechar uma task gera o ADR. Sync com Notion/ClickUp só sob comando explícito. |
+| **`/adr`** | Decisões de engenharia em ADRs versionados (`docs/adr/`): nascem `Proposto` no PR, viram `Aceito` no merge, linkam a task do ClickUp e o PR, trazem a seção Segurança e LGPD e data de reavaliação. `scripts/check-adr.sh` valida numeração, campos e status (hook de pre-push e CI opcionais). Rascunhos locais em `.claude/tasks/` são opcionais; o ClickUp é a fonte de verdade. |
 | **`/ecossistema`** | Uma vez por cliente: detecta os repos de uma pasta raiz e o harness de cada um, pergunta lista do ClickUp, campos e serviços GCP, e grava `<raiz>/.claude/ecossistema.json` + `ecossistema/*.md` — fora de qualquer repo público. |
 | **`/task`** | Discovery + validação + criação de task no ClickUp: enquadra o repo, lê CLAUDE.md e ADRs, faz pré-triagem (PR aberto, branch, task duplicada), pergunta o que o código não responde, projeta localmente e cria na lista configurada com assignee e link. |
 | **`/aprende`** | Transforma correção repetida em checagem: nomeia a classe do erro, conta as ocorrências com prova, escolhe o degrau mais alto que funciona (eliminar, tipo, lint, teste, gate, texto) e prova contra o erro real do passado. Uma ocorrência só costuma dar "nada a criar". Só leitura; implementa com autorização. Adapta a `correct`, do pstack (MIT), ver `NOTICE.md`. |
