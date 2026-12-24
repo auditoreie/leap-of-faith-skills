@@ -39,7 +39,7 @@ Resposta:
 }
 ```
 
-> O `qr_image_url` é uma CDN da Meta com expiração curta (horas). Para uso em material impresso, **baixe e armazene** no S3/blob do FGB.
+> O `qr_image_url` é uma CDN da Meta com expiração curta (horas). Para uso em material impresso, **baixe e armazene** no S3/blob da plataforma.
 
 ### Listar
 
@@ -73,9 +73,9 @@ DELETE /<PHONE_NUMBER_ID>/message_qrdls/<CODE>
 
 ### Boas práticas
 
-- **Tagging interno** — adicionar campo `tag` ou `campaign_name` no FGB (não persistido na Meta) para atribuir scans a campanhas.
-- **Sem analytics nativos** — a Meta não conta scans. Para tracking, usar UTM param no `prefilled_message` ou redirector intermediário (e.g., gerar QR para `https://fgb.com.br/wa/<short>` que redireciona para `wa.me/message/<CODE>` registrando o hit).
-- **Rotação dinâmica** — para campanhas de longa duração, tem QR genérico que aponta para uma URL FGB que decide para qual número/mensagem mandar (A/B test, geo-routing).
+- **Tagging interno** — adicionar campo `tag` ou `campaign_name` na plataforma (não persistido na Meta) para atribuir scans a campanhas.
+- **Sem analytics nativos** — a Meta não conta scans. Para tracking, usar UTM param no `prefilled_message` ou redirector intermediário (e.g., gerar QR para `https://loja.example.com/wa/<short>` que redireciona para `wa.me/message/<CODE>` registrando o hit).
+- **Rotação dinâmica** — para campanhas de longa duração, tem QR genérico que aponta para uma URL da plataforma que decide para qual número/mensagem mandar (A/B test, geo-routing).
 
 ---
 
@@ -205,7 +205,7 @@ Content-Type: application/json
   "address": "Endereço completo",
   "description": "Descrição mais longa do negócio",
   "email": "contato@empresa.com.br",
-  "websites": ["https://empresa.com.br", "https://fgb.com.br"],
+  "websites": ["https://empresa.com.br", "https://loja.example.com"],
   "vertical": "PROFESSIONAL_SERVICES",
   "profile_picture_handle": "<HANDLE_DO_RESUMABLE_UPLOAD>"
 }

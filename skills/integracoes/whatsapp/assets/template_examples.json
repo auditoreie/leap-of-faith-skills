@@ -62,7 +62,7 @@
       {
         "type": "BUTTONS",
         "buttons": [
-          { "type": "URL", "text": "Ver pedido", "url": "https://fgb.com.br/pedidos/{{1}}", "example": ["12345"] }
+          { "type": "URL", "text": "Ver pedido", "url": "https://loja.example.com/pedidos/{{1}}", "example": ["12345"] }
         ]
       }
     ]
@@ -92,7 +92,7 @@
           {
             "type": "URL",
             "text": "Comprar agora",
-            "url": "https://fgb.com.br/produto?ref={{1}}",
+            "url": "https://loja.example.com/produto?ref={{1}}",
             "example": ["whatsapp"]
           },
           { "type": "COPY_CODE", "example": "MAIO10" }
@@ -167,7 +167,7 @@
             "otp_type": "ONE_TAP",
             "text": "Autopreencher código",
             "autofill_text": "Autopreencher",
-            "package_name": "com.fgb.app",
+            "package_name": "com.example.app",
             "signature_hash": "K8a9wuT9yQc"
           }
         ]
@@ -200,7 +200,7 @@
                 "type": "BUTTONS",
                 "buttons": [
                   { "type": "QUICK_REPLY", "text": "Quero esse" },
-                  { "type": "URL", "text": "Ver detalhes", "url": "https://fgb.com.br/p/1" }
+                  { "type": "URL", "text": "Ver detalhes", "url": "https://loja.example.com/p/1" }
                 ]
               }
             ]
@@ -217,7 +217,7 @@
                 "type": "BUTTONS",
                 "buttons": [
                   { "type": "QUICK_REPLY", "text": "Quero esse" },
-                  { "type": "URL", "text": "Ver detalhes", "url": "https://fgb.com.br/p/2" }
+                  { "type": "URL", "text": "Ver detalhes", "url": "https://loja.example.com/p/2" }
                 ]
               }
             ]
@@ -234,7 +234,7 @@
                 "type": "BUTTONS",
                 "buttons": [
                   { "type": "QUICK_REPLY", "text": "Quero essa" },
-                  { "type": "URL", "text": "Ver detalhes", "url": "https://fgb.com.br/p/3" }
+                  { "type": "URL", "text": "Ver detalhes", "url": "https://loja.example.com/p/3" }
                 ]
               }
             ]
@@ -270,7 +270,7 @@
         "type": "BUTTONS",
         "buttons": [
           { "type": "COPY_CODE", "example": "BLACK20" },
-          { "type": "URL", "text": "Comprar agora", "url": "https://fgb.com.br/blackweek?ref={{1}}", "example": ["wa"] }
+          { "type": "URL", "text": "Comprar agora", "url": "https://loja.example.com/blackweek?ref={{1}}", "example": ["wa"] }
         ]
       }
     ]
@@ -307,7 +307,7 @@
     "library_template_button_inputs": [
       {
         "type": "URL",
-        "url": { "base_url": "https://fgb.com.br/consulta/{{1}}" }
+        "url": { "base_url": "https://loja.example.com/consulta/{{1}}" }
       }
     ]
   },

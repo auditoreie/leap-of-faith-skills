@@ -18,7 +18,7 @@ Content-Type: application/json
 {
   "name": "Agendamento clínica",
   "categories": ["APPOINTMENT_BOOKING"],
-  "endpoint_uri": "https://app.fgbconsultoria.com.br/flows/endpoint"
+  "endpoint_uri": "https://app.example.com/flows/endpoint"
 }
 # → { "id": "<FLOW_ID>" }
 
@@ -256,7 +256,7 @@ POST /<PHONE_NUMBER_ID>/messages
     "type": "flow",
     "header": { "type": "text", "text": "Agende sua consulta" },
     "body": { "text": "Selecione um horário" },
-    "footer": { "text": "Powered by FGB" },
+    "footer": { "text": "Powered by Empresa Exemplo" },
     "action": {
       "name": "flow",
       "parameters": {

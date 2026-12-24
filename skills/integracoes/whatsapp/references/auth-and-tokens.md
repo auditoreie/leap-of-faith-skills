@@ -9,7 +9,7 @@
 | **Business Integration System User Token (BISU)** | App opera **sobre WABAs de clientes** (Tech Provider / Solution Provider) | **Embedded Signup** — usuário completa o flow, retorna `code`, você troca por token | Long-lived (sem expiração padrão) |
 | **App Access Token** | Resumable Upload (etapa 1) e algumas chamadas de configuração | `<APP_ID>|<APP_SECRET>` montado direto | N/A |
 
-> **Para o caso "FGB Consultoria virar parceira Meta":** o token alvo é o **BISU**. Sem ele, nada de Tech Provider Program. Embedded Signup é o único caminho oficial.
+> **Para a sua empresa virar parceira da Meta:** o token alvo é o **BISU**. Sem ele, nada de Tech Provider Program. Embedded Signup é o único caminho oficial.
 
 ## Permissões necessárias na revisão de App
 
