@@ -60,11 +60,16 @@ Gate de contribuição — rode **antes de todo PR** neste repositório.
 ./skills/engenharia/valida/scripts/scan.sh
 ```
 
-Bloqueia: segredo e credencial, `.env` e derivados, chave privada, PII, dado de cliente, binário,
+Bloqueia: segredo e credencial, `.env` e derivados, chave privada, PII, nome de cliente (da sua lista), binário,
 arquivo > 1 MB, frontmatter inválido, nome de skill duplicado. Sinaliza como ressalva: SKILL.md longa
 demais, falta de token budget ou safe-mode, padrão destrutivo, caminho absoluto de máquina.
 
 Exit code `1` quando há bloqueio — serve direto em CI.
+
+Nome de cliente só é barrado se estiver em `~/.config/valida/nomes.txt` (ou `VALIDA_NOMES`), um por
+linha, fora do repositório; sem a lista o script avisa que não conferiu
+([como criar](CONTRIBUTING.md#lista-de-nomes-de-cliente)). O texto do PR se confere com
+`scan.sh --texto corpo.md` antes de publicar e `scan.sh --pr <N>` depois de aberto.
 
 **Neste repositório o gate já é automático:** o `install.sh` aponta `core.hooksPath` pra `.githooks/`,
 e o hook de `pre-commit` roda o scanner sobre os arquivos em stage a cada commit. Bloqueio aborta o

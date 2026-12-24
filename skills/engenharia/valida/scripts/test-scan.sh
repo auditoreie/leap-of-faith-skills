@@ -8,7 +8,14 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
 SCAN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scan.sh"
 TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
+AUX="$(mktemp -d)"   # fora do repositório de teste
+trap 'rm -rf "$TMP" "$AUX"' EXIT
+
+# Nenhum teste lê a lista real da máquina: HOME e VALIDA_NOMES apontam para o temporário.
+export HOME="$AUX/home"
+export VALIDA_NOMES="$AUX/nomes.txt"
+mkdir -p "$HOME" "$AUX/bin"
+printf 'acme\n' > "$VALIDA_NOMES"
 
 fails=0
 out=""
@@ -122,6 +129,173 @@ espera "name só no corpo não vale" 1 "campo 'name' ausente"
 printf -- '---\nname: ok\n---\n\n%s\nToken discipline. Safe-mode.\n' "$boa" > skills/engenharia/ok/SKILL.md
 roda skills/engenharia/ok
 espera "description só no corpo não vale" 1 "campo 'description' ausente"
+
+# --- nome de cliente ---------------------------------------------------------
+
+# Nomes inventados. A lista traz CRLF, comentário, linha vazia e pontas com espaço.
+printf '# lista de teste\r\n\r\n   \r\n  acme  \r\ncliente exemplo\r\nbeta.io\r\nz+x (br)[1]*\r\nÉxemplar\r\n' > "$VALIDA_NOMES"
+git checkout -q -- skills
+git clean -qfd
+
+# nao_mostra <caso> <trecho que não pode aparecer>
+nao_mostra() {
+  if printf '%s' "$out" | grep -qiF -- "$2"; then
+    echo "FALHA $1 (a saída mostrou '$2')"; fails=$((fails + 1))
+  else
+    echo "ok    $1"
+  fi
+}
+
+mkdir -p docs
+# conteudo <caso> <exit> <trecho> <linha do arquivo>
+conteudo() { printf 'primeira\n%s\n' "$4" > docs/nota.md; roda docs/nota.md; espera "$1" "$2" "$3"; }
+achou="docs/nota.md:2 — nome de cliente da sua lista"
+conteudo "nome no conteúdo bloqueia com arquivo e linha" 1 "$achou" "um texto da acme aqui"
+nao_mostra "bloqueio não mostra o nome nem a linha" "acme"
+nao_mostra "bloqueio não mostra o resto da linha" "um texto"
+espera "bloqueio manda trocar por placeholder" 1 "placeholder"
+conteudo "maiúscula casa" 1 "$achou" "ACME"
+conteudo "colado em código de task casa" 1 "$achou" "ver ACMEX-12"
+conteudo "colado em domínio casa" 1 "$achou" "https://hotelacme.com"
+conteudo "espaço vale por espaço" 1 "$achou" "Cliente Exemplo"
+conteudo "espaço vale por hífen" 1 "$achou" "cliente-exemplo"
+conteudo "espaço vale por ponto" 1 "$achou" "cliente.exemplo"
+conteudo "espaço vale por sublinhado" 1 "$achou" "cliente_exemplo"
+conteudo "espaço vale por nada" 1 "$achou" "clienteexemplo"
+conteudo "ponto literal casa com ponto" 1 "$achou" "www.beta.io"
+conteudo "ponto não casa com outra letra" 0 "0 bloqueio(s), 0 ressalva(s)" "betaXio"
+conteudo "caractere especial de regex é literal" 1 "$achou" "da Z+X (BR)[1]* aqui"
+conteudo "caractere especial não vira regex" 0 "0 bloqueio(s), 0 ressalva(s)" "zzx br1"
+conteudo "nome com acento casa" 1 "$achou" "o Éxemplar"
+conteudo "acento casa em maiúscula" 1 "$achou" "o ÉXEMPLAR"
+printf 'primeira\no éxemplar\n' > docs/nota.md
+out="$(LC_ALL=C bash skills/engenharia/valida/scripts/scan.sh docs/nota.md 2>&1)"; status=$?
+espera "acento casa com o locale em C" 1 "$achou"
+conteudo "linha vazia e comentário da lista não casam" 0 "VEREDICTO: APROVADO — nenhum" "lista de teste"
+conteudo "scan-ignore vale para nome" 0 "0 bloqueio(s)" "acme <!-- scan-ignore -->"
+printf 'acme \xff\n' > docs/nota.md; roda docs/nota.md
+espera "byte inválido em UTF-8 não esconde o nome" 1 "docs/nota.md:1 — nome de cliente"
+
+mkdir -p docs/acme-api
+printf 'texto limpo\n' > docs/acme-api/ACME.md
+roda docs/acme-api
+espera "nome no caminho bloqueia" 1 "nome de cliente da sua lista no caminho"
+nao_mostra "caminho sai mascarado" "acme"
+roda
+espera "nome no caminho bloqueia no modo diff" 1 "no caminho"
+roda "$TMP/docs/acme-api/ACME.md"
+espera "nome no caminho bloqueia com caminho absoluto (pre-commit)" 1 "no caminho"
+printf 'DB=1\n' > docs/acme-api/.env
+roda docs/acme-api
+nao_mostra "outra regra não vaza o nome do caminho" "acme"
+rm -rf docs/acme-api
+printf 'texto\n' > docs/éxemplar.md; rm docs/nota.md
+roda
+espera "nome acentuado no caminho bloqueia no modo diff" 1 "no caminho"
+rm -rf docs
+
+printf 'da acme\n' >> skills/engenharia/valida/scripts/comandos-nativos.txt
+roda skills/engenharia/valida
+espera "arquivo da própria valida é conferido" 1 "comandos-nativos.txt:"
+git checkout -q -- skills
+
+# --- sem lista ---------------------------------------------------------------
+
+mkdir -p docs; printf 'acme\n' > docs/nota.md
+sem() { espera "$1" 0 "nome de cliente não foi conferido"; espera "$1: veredicto com ressalva" 0 "APROVADO COM RESSALVAS"; }
+VALIDA_NOMES="$AUX/nao-existe.txt" roda docs/nota.md
+sem "lista ausente"
+espera "ressalva diz o caminho esperado" 0 "$AUX/nao-existe.txt"
+printf '# só comentário\n\n   \n' > "$AUX/vazia.txt"
+VALIDA_NOMES="$AUX/vazia.txt" roda docs/nota.md
+sem "lista só com comentário"
+: > "$AUX/vazia.txt"
+VALIDA_NOMES="$AUX/vazia.txt" roda docs/nota.md
+sem "lista vazia"
+out="$(env -u VALIDA_NOMES bash skills/engenharia/valida/scripts/scan.sh docs/nota.md 2>&1)"; status=$?
+sem "sem variável e sem arquivo padrão"
+mkdir -p "$HOME/.config/valida"; printf 'acme\n' > "$HOME/.config/valida/nomes.txt"
+out="$(env -u VALIDA_NOMES bash skills/engenharia/valida/scripts/scan.sh docs/nota.md 2>&1)"; status=$?
+espera "sem variável usa o caminho padrão" 1 "nome de cliente da sua lista"
+rm -rf "$HOME/.config" docs
+
+# --- --texto -----------------------------------------------------------------
+
+printf 'Corrige o login\nda Acme hoje\n' > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "--texto com arquivo acha o nome e a linha" 1 "texto:2 — nome de cliente"
+nao_mostra "--texto não mostra o nome" "acme"
+out="$(printf 'ok\ncliente-exemplo\n' | bash skills/engenharia/valida/scripts/scan.sh --texto - 2>&1)"; status=$?
+espera "--texto com entrada padrão" 1 "texto:2 — nome de cliente"
+printf 'token ghp_%s\n' "$(repete a 36)" > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "--texto com credencial bloqueia" 1 "Token do GitHub"
+printf 'CPF 000.000.000-00\nCNPJ 00.000.000/0000-00\n' > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "--texto com CPF" 1 "texto:1 — CPF"
+espera "--texto com CNPJ" 1 "texto:2 — CNPJ"
+printf 'fone +55 11 90000-0000\n' > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "--texto traz as ressalvas de conteúdo" 0 "Telefone com DDI"
+printf 'sem git push --force aqui, nem rm -rf x\n' > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "--texto não aplica comando destrutivo" 0 "0 bloqueio(s), 0 ressalva(s)"
+VALIDA_NOMES="$AUX/nao-existe.txt" roda --texto "$AUX/corpo.md"
+sem "--texto sem lista"
+cp "$AUX/corpo.md" "$TMP/relativo.md"
+roda --texto relativo.md
+espera "--texto com caminho relativo" 0 "0 bloqueio(s)"
+rm "$TMP/relativo.md"
+
+# --- --pr --------------------------------------------------------------------
+
+cat > "$AUX/bin/gh" <<'GH'
+#!/usr/bin/env bash
+[[ "${FAKE_FAIL:-}" && "$*" == *"$FAKE_FAIL"* ]] && { echo "gh: falhou" >&2; exit 1; }
+case "$*" in
+  *"--json title"*)       printf '%s\n' "${FAKE_TITLE-titulo limpo}" ;;
+  *"--json body"*)        printf '%s\n' "${FAKE_BODY-corpo limpo}" ;;
+  *"--json headRefName"*) printf '%s\n' "${FAKE_BRANCH-branch-limpa}" ;;
+  api*/commits*)          printf '%s\n' "${FAKE_COMMITS-feat: commit limpo}" ;;
+  *) exit 1 ;;
+esac
+GH
+chmod +x "$AUX/bin/gh"
+PATH_REAL="$PATH"; PATH="$AUX/bin:$PATH"
+
+roda --pr 7
+espera "--pr limpo passa" 0 "VEREDICTO: APROVADO — nenhum"
+FAKE_TITLE="ajuste na acme" roda --pr 7
+espera "--pr acha no título" 1 "título:1 — nome de cliente"
+FAKE_BODY=$'linha\nda acme' roda --pr 7
+espera "--pr acha na descrição" 1 "descrição:2 — nome de cliente"
+FAKE_BRANCH="fix/acme-login" roda --pr 7
+espera "--pr acha no nome da branch" 1 "nome da branch:1 — nome de cliente"
+nao_mostra "--pr não mostra o nome" "acme"
+FAKE_COMMITS=$'feat: um\nfix: acme' roda --pr 7
+espera "--pr acha nas mensagens de commit" 1 "mensagens de commit:2 — nome de cliente"
+for parte in "json title" "json body" "json headRefName" "/commits"; do
+  FAKE_FAIL="$parte" roda --pr 7
+  espera "--pr com gh falhando ($parte)" 3 "não consegui ler"
+  nao_mostra "falha de leitura não aprova ($parte)" "APROVADO"
+done
+mkdir -p "$AUX/semgh"
+for c in bash dirname basename cat mktemp rm tr; do ln -s "$(command -v "$c")" "$AUX/semgh/$c"; done
+out="$(PATH="$AUX/semgh" bash skills/engenharia/valida/scripts/scan.sh --pr 7 2>&1)"; status=$?
+espera "--pr sem gh" 3 "gh não encontrado"
+
+# uso errado
+roda --pr;                 espera "--pr sem número" 3 "Uso:"
+roda --pr abc;             espera "--pr com texto" 3 "Uso:"
+roda --pr 7 extra;         espera "--pr com sobra" 3 "Uso:"
+roda --texto;              espera "--texto sem alvo" 3 "Uso:"
+roda --texto a b;          espera "--texto com sobra" 3 "Uso:"
+roda --texto nao-existe;   espera "--texto com arquivo inexistente" 3 "Não consegui ler"
+roda --outra;              espera "opção desconhecida" 3 "Uso:"
+roda skills --texto x;     espera "opção no meio dos caminhos" 3 "Caminho inexistente"
+out="$(printf '' | bash skills/engenharia/valida/scripts/scan.sh --texto - 2>&1)"; status=$?
+espera "--texto vazio não aprova" 3 "vazio"
+PATH="$PATH_REAL"
 
 echo ""
 if [[ "$fails" -gt 0 ]]; then
