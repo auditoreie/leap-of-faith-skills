@@ -14,7 +14,7 @@ set -uo pipefail
 ok=0
 tmp=""
 finish() {
-  [[ -n "$tmp" ]] && rm -rf "$tmp"
+  [[ -n "$tmp" ]] && rm -rf "$tmp"   # scan-ignore: apaga só a pasta que o mktemp criou aqui
   [[ "$ok" -eq 1 ]] || exit 1
 }
 trap finish EXIT
@@ -34,9 +34,8 @@ git -c core.symlinks=false checkout-index -a --prefix="$stage/" || exit 1
 
 SCAN="$stage/skills/engenharia/valida/scripts/scan.sh"
 if [[ ! -f "$SCAN" ]]; then
-  echo "pre-commit: scanner não encontrado no stage — pulando." >&2
-  ok=1
-  exit 0
+  echo "COMMIT ABORTADO — o gate não rodou: scanner ausente no stage." >&2
+  exit 1
 fi
 
 # O scanner compara com a base pelo histórico, que continua no repositório.

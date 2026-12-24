@@ -186,6 +186,8 @@ printf 'ok \xff +55 11 90000-0000\n' > "$AUX/corpo.md"; roda --texto "$AUX/corpo
 espera "byte inválido antes de uma ressalva" 0 "Telefone com DDI"
 printf 'ok \xff 000.000.000-00\n' > docs/nota.md; roda docs/nota.md
 espera "byte inválido antes do CPF em arquivo" 1 "CPF (começa com"
+printf 'ok \xff git reset --hard\n' > docs/nota.md; roda docs/nota.md
+espera "byte inválido antes de comando perigoso" 0 "Reset destrutivo"
 
 mkdir -p docs/acme-api
 printf 'texto limpo\n' > docs/acme-api/ACME.md
@@ -312,7 +314,7 @@ nao_mostra "erro de leitura não mostra o nome do caminho" "acme"
 printf 'CPF 000.000.000-00 \xff\n' > "$AUX/corpo.md"
 roda --texto "$AUX/corpo.md"
 espera "byte inválido não esconde o CPF" 1 "texto:1 — CPF"
-for total in "" null abc; do
+for total in "" null abc 99999999999999999999 18446744073709551617; do
   FAKE_TOTAL="$total" roda --pr 7
   espera "--pr com total de commits '$total'" 3 "Erro:"
   nao_mostra "total '$total' não aprova" "APROVADO"
@@ -401,6 +403,73 @@ echo "da acme" > docs/t.md; git add docs/t.md; echo ok > docs/t.md; tenta
 espera "hook: worktree com nome no stage aborta" 1 "docs/t.md:1 — $nome_hook"
 git reset -q --hard; skill antiga "description: $(desc_de 500)" "Outro corpo."; git add skills; tenta
 espera "hook: na worktree a base continua valendo" 0 "igual à da base"
+cd "$TMP" || exit 3
+
+# --- lista de arquivos: cada caminho é conferido ou o script para com 3 ---------
+
+# repo_novo <pasta>: repositório com o scanner e o hook, base na main e branch 'mudanca'
+repo_novo() {
+  mkdir -p "$1/.githooks" "$1/skills/engenharia/valida/scripts" "$1/docs"
+  cp "$SCAN" "$(dirname "$SCAN")/comandos-nativos.txt" "$1/skills/engenharia/valida/scripts/"
+  cp "$(dirname "$SCAN")/../../../../.githooks/pre-commit" "$1/.githooks/"
+  cd "$1" || exit 3
+  git init -q
+  git symbolic-ref HEAD refs/heads/main
+  git config user.name teste; git config user.email teste@exemplo.com; git config commit.gpgsign false
+  echo "texto limpo" > docs/base.md
+  commit base
+  git checkout -q -b mudanca
+  base="$(git rev-parse HEAD)"
+}
+repo_novo "$AUX/lista"
+volta() { git config core.hooksPath /dev/null; git reset -q --hard "$base"; git clean -qfd; mkdir -p docs; }
+
+for caso in 'aspas:docs/a"b.md' 'barra invertida:docs/a\b.md' $'quebra de linha:docs/a\nb.md'; do
+  rotulo="${caso%%:*}"; arq="${caso#*:}"
+  saida=1; trecho="nome de cliente da sua lista"
+  [[ "$rotulo" == "quebra de linha" ]] && { saida=3; trecho="quebra de linha no nome"; }
+  volta; echo "da acme" > "$arq"; commit x
+  roda;        espera "$rotulo: diff contra a main" "$saida" "$trecho"
+  roda docs;   espera "$rotulo: pasta" "$saida" "$trecho"
+  roda "$arq"; espera "$rotulo: caminho passado" "$saida" "$trecho"
+  volta; echo "da acme" > "$arq"
+  roda;        espera "$rotulo: não rastreado" "$saida" "$trecho"
+  git add -A; git config core.hooksPath .githooks; tenta
+  espera "$rotulo: hook aborta" 1 "$trecho"
+done
+
+volta; echo "da acme" > ./-n.md
+roda; espera "nome começando com hífen tem o conteúdo conferido" 1 "-n.md:1 — nome de cliente"
+
+volta; rm docs/base.md; commit apaga
+roda; espera "arquivo apagado num commit da branch passa" 0 "Nada a validar"
+volta; rm docs/base.md
+roda; espera "arquivo apagado só no disco passa" 0 "Nada a validar"
+volta; echo ok > docs/novo.md; commit x; rm docs/novo.md
+roda; espera "arquivo criado na branch e apagado no disco passa" 0 "Nada a validar"
+volta
+roda; espera "sem mudança nenhuma não há o que validar" 0 "Nada a validar"
+
+volta; ln -s nao-existe docs/solto
+roda;      espera "link quebrado no diff para o script" 3 "não consegui abrir"
+roda docs; espera "link quebrado na pasta para o script" 3 "não consegui abrir"
+
+volta; mkdir docs/fechada; echo ok > docs/fechada/a.md; chmod 000 docs/fechada
+roda docs; espera "pasta que não dá para listar para o script" 3 "não consegui listar"
+chmod 700 docs/fechada
+
+volta; printf 'lixo' > "$AUX/indice-ruim"
+GIT_INDEX_FILE="$AUX/indice-ruim" roda
+espera "listagem do git que falha para o script" 3 "não consegui listar"
+
+volta; git branch -q -m main outra-base
+roda; espera "repositório sem main nem master" 3 "não achei a base"
+git branch -q -m outra-base main
+
+volta; git config core.hooksPath .githooks
+git rm -q skills/engenharia/valida/scripts/scan.sh; echo "da acme" > docs/t.md; git add docs; tenta
+espera "hook: sem scanner no stage o commit aborta" 1 "o gate não rodou"
+volta
 cd "$TMP" || exit 3
 
 echo ""

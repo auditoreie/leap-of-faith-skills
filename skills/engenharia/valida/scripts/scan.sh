@@ -301,9 +301,7 @@ case "${1:-}" in
   --*)     usage ;;
 esac
 
-if [[ "$mode" != "files" ]]; then
-  tmp="$(mktemp -d)" || exit 3
-fi
+tmp="$(mktemp -d)" || exit 3
 
 if [[ "$mode" == "texto" ]]; then
   # lido antes do cd, para o caminho relativo valer a partir de quem chamou
@@ -330,7 +328,7 @@ if [[ "$mode" == "pr" ]]; then
   read_pr "$tmp/total"     api "repos/{owner}/{repo}/pulls/$2" --jq .commits
   # a API lista no máximo 250 commits; acima disso a conferência ficaria pela metade
   total="$(cat "$tmp/total")"
-  [[ "$total" =~ ^[0-9]+$ ]] \
+  [[ "$total" =~ ^[0-9]{1,6}$ ]] \
     || { echo "Erro: o gh não devolveu o total de commits do PR. Nada foi conferido." >&2; exit 3; }
   [[ "$total" -le 250 ]] \
     || { echo "Erro: PR com mais de 250 commits; a API não lista todos. Nada foi conferido." >&2; exit 3; }
@@ -345,34 +343,54 @@ if [[ "$mode" == "pr" ]]; then
   resumo
 fi
 
-files=""
+# --- lista de arquivos ------------------------------------------------------
+# Cada caminho listado ou é conferido ou o script para com 3. Não existe pulo: arquivo
+# apagado já fica fora na origem, pelo próprio git.
+
+stop() { echo "Erro: $(mask "$1") Nada foi conferido." >&2; exit 3; }
+
+load_names "$names_file"
+lista="$tmp/lista"   # caminhos separados por nulo, das três origens
+: > "$lista"
+
 if [[ $# -gt 0 ]]; then
   for p in "$@"; do
     if [[ -d "$p" ]]; then
-      files="$files$(find "$p" -type f -not -path '*/.git/*')"$'\n'
+      # tudo que não é pasta, inclusive link; -H segue só o que veio na linha de comando
+      find -H "$p" ! -type d ! -path '*/.git/*' -print0 >> "$lista" 2>/dev/null \
+        || stop "não consegui listar a pasta $p."
     elif [[ -f "$p" ]]; then
-      files="$files$p"$'\n'
+      printf '%s\0' "$p" >> "$lista"
     else
       echo "Caminho inexistente: $p" >&2
       exit 3
     fi
   done
 else
-  base="main"
-  git rev-parse --verify "$base" >/dev/null 2>&1 || base="master"
-  # quotepath=false: com acento no caminho o git devolve o nome entre aspas e o arquivo sumiria
-  files="$(git -c core.quotepath=false diff --name-only "$base...HEAD" 2>/dev/null
-    git -c core.quotepath=false diff --name-only
-    git -c core.quotepath=false ls-files --others --exclude-standard)"
+  base=""
+  for b in main master; do
+    git rev-parse --verify -q "$b^{commit}" >/dev/null 2>&1 && { base="$b"; break; }
+  done
+  { [[ -n "$base" ]] && base="$(git merge-base "$base" HEAD 2>/dev/null)"; } \
+    || stop "não achei a base (main ou master) para comparar."
+  # contra a pasta de trabalho: junta commit, stage e disco; 'd' minúsculo tira os apagados
+  { git diff --name-only -z --diff-filter=d "$base" -- >> "$lista" 2>/dev/null &&
+    git ls-files -z --others --exclude-standard >> "$lista" 2>/dev/null; } \
+    || stop "não consegui listar os arquivos pelo git."
 fi
 
-# normaliza: existentes, únicos e relativos à raiz (o pre-commit passa caminho absoluto)
+# relativos à raiz (o pre-commit passa caminho absoluto)
 root="$(pwd -P)"
-files="$(printf '%s\n' "$files" | sed '/^$/d' | while IFS= read -r f; do
-  [[ -f "$f" ]] || continue
-  abs="$(cd "$(dirname "$f")" && pwd -P)/$(basename "$f")"
-  printf '%s\n' "${abs#"$root"/}"
-done | sort -u)"
+files=""
+while IFS= read -r -d '' f; do
+  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${f//$'\n'/ }'; renomeie o arquivo."
+  [[ -f "$f" ]] || stop "não consegui abrir $f (link quebrado, pasta ou nome que não resolve)."
+  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $f."
+  rel="${abs#"$root"/}"
+  [[ "$rel" != -* ]] || rel="./$rel"   # senão grep e afins leem o nome como opção
+  files="$files$rel"$'\n'
+done < "$lista"
+files="$(printf '%s' "$files" | LC_ALL=C sort -u)" || stop "não consegui ordenar a lista de arquivos."
 
 if [[ -z "$files" ]]; then
   grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
@@ -382,7 +400,6 @@ fi
 n_files="$(printf '%s\n' "$files" | wc -l | tr -d ' ')"
 echo "🔎 scan.sh — $n_files arquivo(s)"
 echo ""
-load_names "$names_file"
 
 # --- 0. nomes de cliente, no caminho e no conteúdo --------------------------
 # Vale também para os arquivos da própria /valida.
@@ -483,7 +500,7 @@ while IFS= read -r f; do
   grep -Iq . "$f" 2>/dev/null || continue
   while IFS='|' read -r label regex; do
     [[ -z "$label" ]] && continue
-    hits="$(grep -nE -- "$regex" "$f" 2>/dev/null | grep -v 'scan-ignore' || true)"
+    hits="$(LC_ALL=C grep -a -nE -- "$regex" "$f" 2>/dev/null | LC_ALL=C grep -a -v 'scan-ignore' || true)"
     [[ -z "$hits" ]] && continue
     while IFS= read -r hit; do
       [[ -z "$hit" ]] && continue
