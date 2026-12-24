@@ -128,7 +128,7 @@ for forma in "não se aplica: sem processamento de dados" "NÃO SE APLICA : sem 
   for it in "${ITENS[@]}"; do k=$((k + 1)); seg "$T/p$k" "$it" "$forma"; espera 0 "'$forma' com motivo em $it" "$T/p$k" --estrito; done
 done
 seg "$T/pl" Logs "nao se aplicaxyz"; espera 1 "'nao se aplicaxyz' não é a forma certa" "$T/pl"
-# índice: só link Markdown com destino exato, fora de comentário HTML
+# índice: só link no começo do item de lista ou da linha de tabela, com destino exato
 idx() {  # idx <dir> <conteúdo do README>
   adr "$1" 0001-a.md; printf '%s\n' "$2" > "$1/README.md"
 }
@@ -184,28 +184,64 @@ assere "comentário HTML no índice (--vencidos)" saida "comentário HTML" "$T/c
 idx "$T/c2" '`<!--`
 
 [a](0001-a.md)';                                           espera_msg "comentário HTML" "<!-- entre crases antes de link válido" "$T/c2" --estrito
-# índice: só link completo; fora de código
-idx "$T/k1" 'Texto ](0001-a.md)';                         espera 1 "']( arquivo)' sem abertura de rótulo" "$T/k1" --estrito
-# shellcheck disable=SC2016  # crases literais na fixture de índice
-idx "$T/k2" 'veja `[a](0001-a.md)` aqui';                 espera 1 "link só dentro de crases" "$T/k2" --estrito
-idx "$T/k3" '```
-[a](0001-a.md)
-```';                                                      espera 1 "link só dentro de bloco cercado (crases triplas)" "$T/k3" --estrito
-idx "$T/k4" '~~~
-[a](0001-a.md)
-~~~';                                                      espera 1 "link só dentro de bloco cercado (til triplo)" "$T/k4" --estrito
-idx "$T/k5" '```
-exemplo
-```
-- [a](0001-a.md) — x';                                     espera 0 "link depois de bloco cercado" "$T/k5" --estrito
-# shellcheck disable=SC2016  # crases literais na fixture de índice
-idx "$T/k6" '`código` e [a](0001-a.md)';                  espera 0 "link na mesma linha de código inline" "$T/k6" --estrito
+# índice: formato fixo de linha; o link é o primeiro conteúdo do item de lista ou da primeira célula
+# shellcheck disable=SC2016  # crases literais nas fixtures de índice
+{
+idx "$T/k1" 'Texto ](0001-a.md)';                         espera 1 "'](arquivo)' sem abertura de rótulo" "$T/k1" --estrito
+idx "$T/k2" 'veja `[a](0001-a.md)` aqui';                 espera 1 "link só entre crases" "$T/k2" --estrito
+idx "$T/k6" '`código` e [a](0001-a.md)';                  espera 1 "link depois de código na linha" "$T/k6" --estrito
 idx "$T/k7" '| ADR | Título |
 |---|---|
 | [0001](0001-a.md) | x |';                              espera 0 "índice em tabela" "$T/k7" --estrito
-idx "$T/k8" '[x](outro.md) e [a](<0001-a.md>) e [b](0001-a.md)'; espera 0 "dois links na mesma linha" "$T/k8" --estrito
-idx "$T/k9" '[a](./0001-a.md)';                           espera 1 "destino com ./ não é aceito" "$T/k9" --estrito
-idx "$T/k10" '[a](0001-a.md#x) [b](0001-a.md "t")';       espera 1 "âncora e título não são aceitos" "$T/k10" --estrito
+idx "$T/k8" '[x](outro.md) e [a](<0001-a.md>) e [b](0001-a.md)'; espera 1 "links soltos numa frase" "$T/k8" --estrito
+idx "$T/k9" '- [a](./0001-a.md)';                         espera 1 "destino com ./ não é aceito" "$T/k9" --estrito
+idx "$T/k10" '- [a](0001-a.md#x)
+- [b](0001-a.md "t")';                                    espera 1 "âncora e título não são aceitos" "$T/k10" --estrito
+idx "$T/f1" '[outro](other.md) e texto ](0001-a.md)';     espera 1 "'](arquivo)' depois de link para outro arquivo" "$T/f1" --estrito
+idx "$T/f2" '- [outro](other.md) e texto ](0001-a.md)';   espera 1 "o mesmo em item de lista" "$T/f2" --estrito
+idx "$T/f3" '``[a](0001-a.md)``';                         espera 1 "link só entre duas crases" "$T/f3" --estrito
+idx "$T/f4" '- ``[a](0001-a.md)``';                       espera 1 "item de lista com link entre duas crases" "$T/f4" --estrito
+idx "$T/f5" '- [`a](0001-a.md)`';                         espera 1 "rótulo com crase" "$T/f5" --estrito
+idx "$T/f6" '- [a [b](0001-a.md)';                        espera 1 "rótulo com colchete" "$T/f6" --estrito
+idx "$T/f7" '- veja [a](0001-a.md)';                      espera 1 "link no meio da frase do item" "$T/f7" --estrito
+idx "$T/f8" '| x | [a](0001-a.md) |';                     espera 1 "link na segunda célula" "$T/f8" --estrito
+idx "$T/f9" '    - [a](0001-a.md)';                       espera 1 "link recuado com quatro espaços" "$T/f9" --estrito
+idx "$T/f10" $'\t- [a](0001-a.md)';                       espera 1 "link recuado com tab" "$T/f10" --estrito
+idx "$T/f11" '-     [a](0001-a.md)';                      espera 1 "cinco espaços depois do marcador (código)" "$T/f11" --estrito
+idx "$T/f12" '   * [a](0001-a.md): x';                    espera 0 "lista com * e até três espaços" "$T/f12" --estrito
+idx "$T/f13" '|[a](<0001-a.md>)|x|';                      espera 0 "tabela sem espaços, com <>" "$T/f13" --estrito
+idx "$T/f14" $'- [a](0001-a.md)\r';                       espera 0 "índice CRLF" "$T/f14" --estrito
+idx "$T/f15" '- [a](0001xa.md)';                          espera 1 "ponto do nome é literal" "$T/f15" --estrito
+# cerca de código no índice é erro em todos os modos, esteja o link dentro ou fora dela
+idx "$T/b1" '````
+```
+- [a](0001-a.md)
+````'
+idx "$T/b2" '~~~
+- [a](0001-a.md)
+~~~'
+idx "$T/b3" '- [a](0001-a.md)
+
+  ```sh
+  exemplo
+  ```'
+idx "$T/b4" '```
+- [a](0001-a.md)
+```'
+}
+for c in "b1:quatro crases, três dentro" "b2:tis" "b3:recuada, com link válido fora" "b4:crases triplas"; do
+  for m in --estrito --proximo --vencidos; do espera_msg "tire a cerca" "cerca de código (${c#*:}; $m)" "$T/${c%%:*}" "$m"; done
+done
+# ADR não listado: a mensagem traz a linha a colar, e a linha colada passa
+cola() {  # cola <linha esperada> <dir>: o erro termina com a linha; colada no índice, o check passa
+  saida "a linha: $1" "$2" --estrito || return 1
+  sed -n 's/^ERRO .* a linha: //p' "$T/out" >> "$2/README.md"; bash "$CHK" "$2" --estrito > "$T/out" 2>&1
+}
+adr "$T/n1" 0001-a.md; adr "$T/n1" 0002-b.md "ti=Usa [x] e \`y\`"; echo '- [a](0001-a.md) e [b](0002-b.md)' > "$T/n1/README.md"
+espera_msg "ERRO 0002-b.md: ausente do índice" "dois ADRs na mesma linha: só o primeiro conta" "$T/n1" --estrito
+assere "linha a colar, com título sem colchete nem crase" cola '- [0002 Usa x e y](0002-b.md)' "$T/n1"
+adr "$T/n2" 0001-a.md; echo x > "$T/n2/antigo com espaço.md"; echo 'antigo com espaço.md 9' > "$T/n2/LEGADO"
+assere "linha a colar de legado com espaço no nome" cola '- [antigo com espaço](<antigo com espaço.md>)' "$T/n2"
 # LEGADO validado antes de qualquer modo
 lgm() {  # lgm <dir> <linha(s) do LEGADO> <arquivos legados...>: 0001, 0006 e os legados
   local d=$1 l=$2; shift 2; adr "$d" 0001-a.md; adr "$d" 0006-f.md

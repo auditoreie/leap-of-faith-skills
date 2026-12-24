@@ -12,8 +12,8 @@
 # ficam isentos de campos e status, mas precisam constar no índice e contam na numeração.
 # Nome que não começa por dígitos exige o número numa segunda coluna (`adr-007.md 7`, de 1 a 9999);
 # nome numerado não aceita coluna; arquivo repetido, inexistente ou linha malformada é erro.
-# Índice (README.md): comentário HTML é erro; bloco de código cercado e trechos entre crases não
-# contam; só vale link completo na linha, `[texto](arquivo)` ou `[texto](<arquivo>)`, destino literal.
+# Índice (README.md): só conta a linha que começa por `- [texto](arquivo)`, `* [texto](arquivo)` ou
+# `| [texto](arquivo)`, com destino literal (ou `<arquivo>`); comentário HTML e cerca de código são erro.
 # Comentário HTML (<!-- ou -->) em linha de campo ou de item de Segurança é ERRO (falha fechado);
 # observações vão em linha separada, que é ignorada.
 # `Substitui` é opcional: ausente vale "nenhum" (formato anterior); se presente, é validado.
@@ -67,28 +67,22 @@ $(tr -d '\r' < "$dir/LEGADO" | sed 's/#.*//; s/^[[:space:]]*//; s/[[:space:]]*$/
 EOT
 fi
 [ $leg_erro = 0 ] || exit 1
-# índice: sem comentário HTML (erro em todos os modos). Não conta linha em bloco de código cercado
-# nem trecho entre crases. O arquivo só conta como destino literal de um link completo na mesma
-# linha, `[texto](arquivo)` ou `[texto](<arquivo>)`.
-if [ -f "$dir/README.md" ] && grep -qF '<!--' "$dir/README.md"; then
-  echo "ERRO README.md: comentário HTML (<!--) não é permitido no índice; tire o comentário do índice" >&2; exit 1
-fi
+# índice: comentário HTML e cerca de código são erro em todos os modos. `indice` guarda, de cada linha
+# no formato fixo, o que vem depois de `](`; no_indice compara esse começo com o nome literal.
 indice=""
-[ -f "$dir/README.md" ] && indice=$(tr -d '\r' < "$dir/README.md" | awk '{
-  t=$0; sub(/^ +/,"",t)
-  if (length($0)-length(t) <= 3 && (substr(t,1,3)=="```" || substr(t,1,3)=="~~~")) {
-    c=substr(t,1,1); if (!f) { f=1; fc=c } else if (c==fc) f=0
-    next }
-  if (f) next
-  n=split($0, p, "`"); o=""; for (i=1; i<=n; i+=2) o=o p[i] " "
-  print o }')
-no_indice() {
-  printf '%s\n' "$indice" | N=$1 awk 'BEGIN{n=ENVIRON["N"]}
-    { for (k=1; k<=2; k++) { alvo = (k==1) ? "](" n ")" : "](<" n ">)"; r=$0; off=0
-        while ((p=index(r,alvo))>0) { pos=off+p
-          if (pos>1 && index(substr($0,1,pos-1),"[")>0 && substr($0,pos-1,1)!="[") { ok=1; exit }
-          off=pos; r=substr($0,pos+1) } } }
-    END{exit !ok}'
+if [ -f "$dir/README.md" ]; then
+  if grep -qF '<!--' "$dir/README.md"; then
+    echo "ERRO README.md: comentário HTML (<!--) não é permitido no índice; tire o comentário do índice" >&2; exit 1
+  elif grep -qE '^[[:space:]]*(```|~~~)' "$dir/README.md"; then
+    echo "ERRO README.md: cerca de código (\`\`\` ou ~~~) não é permitida no índice; tire a cerca do índice" >&2; exit 1
+  fi
+  indice=$(tr -d '\r' < "$dir/README.md" | sed -nE 's/^ {0,3}([-*] {1,4}|\| *)\[[^][`]+\]\(//p')
+fi
+no_indice() {  # no_indice <arquivo> <rótulo> <motivo>: erro com a linha a colar se não estiver no índice
+  local l alvo=$1
+  while IFS= read -r l; do case "$l" in "$1)"*|"<$1>)"*) return ;; esac; done <<< "$indice"
+  case "$1" in *[!A-Za-z0-9._-]*) alvo="<$1>" ;; esac
+  err "$1" "$3; cole no índice (em tabela, troque '-' por '|') a linha: - [$(printf '%s' "$2" | tr -d '[]`')]($alvo)"
 }
 is_legado() { printf '%s\n' "$legado" | grep -qxF -- "$1"; }
 lf() { tr -d '\r' < "$1"; }
@@ -175,7 +169,7 @@ done
 for f in ${files[@]+"${files[@]}"}; do
   b=${f##*/}
   if is_legado "$b"; then
-    no_indice "$b" || err "$b" "legado fora do índice README.md"
+    no_indice "$b" "${b%.md}" "legado fora do índice README.md"
     continue
   fi
   prov=0
@@ -183,9 +177,9 @@ for f in ${files[@]+"${files[@]}"}; do
     proposto-*.md) prov=1; [ $estrito = 1 ] && err "$b" "ADR provisório no modo estrito: atribua o número definitivo (--proximo) e aceite" ;;
   esac
   [[ "$b" =~ ^([0-9]{4}|proposto)-[a-z0-9-]+\.md$ ]] || err "$b" "nome fora do padrão NNNN-slug.md ou proposto-slug.md (ou liste em LEGADO)"
-  h=$(lf "$f" | head -1)
+  h=$(lf "$f" | head -1); rotulo=${b%.md}
   if [[ "$h" =~ ^#\ ADR-([0-9]{4}|\?\?\?\?):\ (.*)$ ]]; then
-    tit=${BASH_REMATCH[2]}
+    tit=${BASH_REMATCH[2]}; rotulo="${h:6:4} $tit"
     if [ -z "$(printf '%s' "$tit" | tr -d '[:space:]')" ] || printf '%s' "$tit" | grep -q '{{'; then err "$b" "título vazio ou com placeholder"; fi
     [ $prov = 1 ] || [ "${h:6:4}" = "${b:0:4}" ] || err "$b" "número do título difere do nome do arquivo"
   else
@@ -256,7 +250,7 @@ for f in ${files[@]+"${files[@]}"}; do
     elif ! motivo_ok "$v"; then err "$b" "Segurança e LGPD: '$l' sem motivo após 'não se aplica:'"; fi
   done
 
-  [ $prov = 1 ] || no_indice "$b" || err "$b" "ausente do índice README.md"
+  [ $prov = 1 ] || no_indice "$b" "$rotulo" "ausente do índice README.md"
 done
 
 if [ $erros -eq 0 ]; then
