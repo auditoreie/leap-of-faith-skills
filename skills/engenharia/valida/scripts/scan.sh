@@ -17,6 +17,16 @@
 
 set -uo pipefail
 
+# Saída 0 ou 1 só depois do resumo. Qualquer outra parada vira 3: no bash 3.2, um erro
+# do 'set -u' com trap EXIT sairia com 0, que é "aprovado".
+done_ok=0
+tmp=""
+finish() {
+  [[ -n "$tmp" ]] && rm -rf "$tmp"
+  [[ "$done_ok" -eq 1 ]] || exit 3
+}
+trap finish EXIT
+
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 SELF_DIR="skills/engenharia/valida"
 # O que passar disso o Claude Code pode cortar na lista de skills:
@@ -37,10 +47,23 @@ warn()  { yell  "  ⚠️  $(mask "$1")"; warns=$((warns + 1)); }
 # --- nomes de cliente -------------------------------------------------------
 
 NAMES_RE=""
-NAMES_LOCALE="${LC_ALL:-${LC_CTYPE:-${LANG:-C}}}"
 
-# -a: o grep GNU suprime a linha com byte inválido, e a busca pareceria vazia.
-name_grep() { LC_ALL="$NAMES_LOCALE" grep -a -iE "$@"; }
+# Tudo em LC_ALL=C: em locale UTF-8 o grep para no primeiro byte inválido da linha.
+# -a: e o GNU grep não suprime a linha que o traz.
+name_grep() { LC_ALL=C grep -a -iE "$@"; }
+
+# Em LC_ALL=C o -i só vale para ASCII; cada letra acentuada vira "(é|É)".
+ACENTOS='àÀ áÁ âÂ ãÃ äÄ åÅ çÇ èÈ éÉ êÊ ëË ìÌ íÍ îÎ ïÏ ñÑ òÒ óÓ ôÔ õÕ öÖ ùÙ úÚ ûÛ üÜ ýÝ'
+acentos_sed() {
+  local par min mai minusculas="" grupos="" half
+  for par in $ACENTOS; do
+    half=$((${#par} / 2))
+    min="${par:0:$half}"; mai="${par:$half}"
+    minusculas="${minusculas}s/$mai/$min/g;"
+    grupos="${grupos}s/$min/($min|$mai)/g;"
+  done
+  printf '%s%s' "$minusculas" "$grupos"
+}
 
 # Esconde os nomes da lista em qualquer mensagem (um caminho de arquivo pode trazê-los).
 mask() {
@@ -55,17 +78,17 @@ mask() {
 
 # Monta uma única ERE com todos os nomes, escapados. Linha vazia casaria com tudo.
 load_names() {
-  local file="$1" utf8
-  # Sem locale UTF-8 o grep não ignora maiúscula em letra acentuada.
-  if [[ "$(LC_ALL="$NAMES_LOCALE" locale charmap 2>/dev/null)" != "UTF-8" ]]; then
-    utf8="$(locale -a 2>/dev/null | grep -iE '^(C|en_US)\.utf-?8$' | head -1)"
-    [[ -n "$utf8" ]] && NAMES_LOCALE="$utf8"
-  fi
-  if [[ -f "$file" && -r "$file" ]]; then
+  local file="$1"
+  if [[ -e "$file" || -L "$file" ]]; then
+    # lista que existe e não dá para ler não é lista ausente: quem a criou acha que está protegido
+    [[ -f "$file" && -r "$file" ]] \
+      || { echo "Erro: a lista de nomes existe e não dá para ler (permissão, pasta ou link quebrado): $file" >&2; exit 3; }
     NAMES_RE="$(LC_ALL=C sed -e $'1s/^\xef\xbb\xbf//' -e 's/\r//g' \
         -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' -e '/^#/d' \
         -e 's/[][\\.^$*+?(){}|]/\\&/g' \
-        -e 's/[[:space:]][[:space:]]*/[ ._-]?/g' "$file" | paste -s -d '|' -)"
+        -e "$(acentos_sed)" \
+        -e 's/[[:space:]][[:space:]]*/[ ._-]?/g' "$file" | paste -s -d '|' -)" \
+      || { echo "Erro: falha ao ler a lista de nomes: $file" >&2; exit 3; }
   fi
   if [[ -z "$NAMES_RE" ]]; then
     warn "nome de cliente não foi conferido: lista ausente ou sem nomes em $file
@@ -77,6 +100,7 @@ load_names() {
 }
 
 # check_names <arquivo> <rótulo>: um bloqueio por linha que traz um nome da lista.
+# Aqui scan-ignore não vale: quem escreve a linha não pode se liberar sozinho.
 check_names() {
   local f="$1" shown="$2" hits status num
   [[ -z "$NAMES_RE" ]] && return
@@ -85,7 +109,7 @@ check_names() {
   [[ "$status" -ge 2 ]] && { echo "Não consegui ler $(mask "$shown")" >&2; exit 3; }
   while IFS= read -r num; do
     [[ -n "$num" ]] && block "$shown:$num — nome de cliente da sua lista; troque por um placeholder (ex.: provider-1)."
-  done <<< "$(printf '%s\n' "$hits" | LC_ALL=C grep -v 'scan-ignore' | LC_ALL=C cut -s -d: -f1)"
+  done <<< "$(printf '%s\n' "$hits" | LC_ALL=C cut -s -d: -f1)"
 }
 
 # --- descrição ---------------------------------------------------------------
@@ -206,12 +230,12 @@ scan_file() {
   local f="$1" shown="${4:-$1}" label regex hits line num prefix
   while IFS='|' read -r label regex; do
     [[ -z "$label" ]] && continue
-    hits="$(grep -a -nE -- "$regex" "$f" 2>/dev/null | grep -a -v 'scan-ignore' || true)"
+    hits="$(LC_ALL=C grep -a -nE -- "$regex" "$f" 2>/dev/null | LC_ALL=C grep -a -v 'scan-ignore' || true)"
     [[ -z "$hits" ]] && continue
     while IFS= read -r hit; do
       [[ -z "$hit" ]] && continue
       num="${hit%%:*}"
-      prefix="$(printf '%s' "$hit" | grep -a -oE -- "$regex" | head -1 | cut -c1-4)"
+      prefix="$(printf '%s' "$hit" | LC_ALL=C grep -a -oE -- "$regex" | head -1 | cut -c1-4)"
       if [[ "$2" == "block" ]]; then
         block "$shown:$num — $label (começa com '${prefix}…')"
       else
@@ -224,6 +248,7 @@ scan_file() {
 # --- resumo -----------------------------------------------------------------
 
 resumo() {
+  done_ok=1
   echo ""
   [[ "$skipped_self" -gt 0 ]] && echo "(pulados $skipped_self arquivo(s) da própria /valida na busca de credencial — são a definição dos padrões)"
   echo "Resumo: $blocks bloqueio(s), $warns ressalva(s)."
@@ -278,7 +303,6 @@ esac
 
 if [[ "$mode" != "files" ]]; then
   tmp="$(mktemp -d)" || exit 3
-  trap 'rm -rf "$tmp"' EXIT
 fi
 
 if [[ "$mode" == "texto" ]]; then
@@ -305,7 +329,10 @@ if [[ "$mode" == "pr" ]]; then
   read_pr "$tmp/branch"    pr view "$2" --json headRefName --jq .headRefName
   read_pr "$tmp/total"     api "repos/{owner}/{repo}/pulls/$2" --jq .commits
   # a API lista no máximo 250 commits; acima disso a conferência ficaria pela metade
-  [[ "$(cat "$tmp/total")" -le 250 ]] \
+  total="$(cat "$tmp/total")"
+  [[ "$total" =~ ^[0-9]+$ ]] \
+    || { echo "Erro: o gh não devolveu o total de commits do PR. Nada foi conferido." >&2; exit 3; }
+  [[ "$total" -le 250 ]] \
     || { echo "Erro: PR com mais de 250 commits; a API não lista todos. Nada foi conferido." >&2; exit 3; }
   # pela API paginada: o 'pr view' corta a lista de commits
   read_pr "$tmp/commits"   api --paginate "repos/{owner}/{repo}/pulls/$2/commits" --jq '.[].commit.message'
@@ -349,7 +376,7 @@ done | sort -u)"
 
 if [[ -z "$files" ]]; then
   grn "Nada a validar (sem diff contra a main e sem caminhos informados)."
-  exit 0
+  resumo
 fi
 
 n_files="$(printf '%s\n' "$files" | wc -l | tr -d ' ')"

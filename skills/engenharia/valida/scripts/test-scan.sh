@@ -172,9 +172,20 @@ printf 'primeira\no éxemplar\n' > docs/nota.md
 out="$(LC_ALL=C bash skills/engenharia/valida/scripts/scan.sh docs/nota.md 2>&1)"; status=$?
 espera "acento casa com o locale em C" 1 "$achou"
 conteudo "linha vazia e comentário da lista não casam" 0 "VEREDICTO: APROVADO — nenhum" "lista de teste"
-conteudo "scan-ignore vale para nome" 0 "0 bloqueio(s)" "acme <!-- scan-ignore -->"
+conteudo "scan-ignore não libera nome de cliente" 1 "$achou" "acme <!-- scan-ignore -->"
+conteudo "scan-ignore continua valendo nas outras regras" 0 "0 bloqueio(s), 0 ressalva(s)" "000.000.000-00 scan-ignore"
 printf 'acme \xff\n' > docs/nota.md; roda docs/nota.md
 espera "byte inválido em UTF-8 não esconde o nome" 1 "docs/nota.md:1 — nome de cliente"
+
+# byte inválido antes do trecho não pode esconder nada
+byte() { printf "$2" > "$AUX/corpo.md"; roda --texto "$AUX/corpo.md"; espera "$1" 1 "$3"; }
+byte "byte inválido antes do nome" 'ok \xff acme\n' "texto:1 — nome de cliente"
+byte "byte inválido antes do nome acentuado em maiúscula" 'ok \xff ÉXEMPLAR\n' "texto:1 — nome de cliente"
+byte "byte inválido antes do CPF" 'ok \xff 000.000.000-00\n' "texto:1 — CPF"
+printf 'ok \xff +55 11 90000-0000\n' > "$AUX/corpo.md"; roda --texto "$AUX/corpo.md"
+espera "byte inválido antes de uma ressalva" 0 "Telefone com DDI"
+printf 'ok \xff 000.000.000-00\n' > docs/nota.md; roda docs/nota.md
+espera "byte inválido antes do CPF em arquivo" 1 "CPF (começa com"
 
 mkdir -p docs/acme-api
 printf 'texto limpo\n' > docs/acme-api/ACME.md
@@ -212,6 +223,17 @@ sem "lista só com comentário"
 : > "$AUX/vazia.txt"
 VALIDA_NOMES="$AUX/vazia.txt" roda docs/nota.md
 sem "lista vazia"
+cp "$VALIDA_NOMES" "$AUX/trancada.txt"; chmod 000 "$AUX/trancada.txt"
+VALIDA_NOMES="$AUX/trancada.txt" roda docs/nota.md
+espera "lista sem permissão sai com 3" 3 "não dá para ler"
+VALIDA_NOMES="$AUX/trancada.txt" roda --texto docs/nota.md
+espera "lista sem permissão sai com 3 no --texto" 3 "não dá para ler"
+chmod 600 "$AUX/trancada.txt"
+VALIDA_NOMES="$AUX" roda docs/nota.md
+espera "lista que é pasta sai com 3" 3 "não dá para ler"
+ln -s "$AUX/sumiu" "$AUX/link-quebrado"
+VALIDA_NOMES="$AUX/link-quebrado" roda docs/nota.md
+espera "lista que é link quebrado sai com 3" 3 "não dá para ler"
 out="$(env -u VALIDA_NOMES bash skills/engenharia/valida/scripts/scan.sh docs/nota.md 2>&1)"; status=$?
 sem "sem variável e sem arquivo padrão"
 mkdir -p "$HOME/.config/valida"; printf 'acme\n' > "$HOME/.config/valida/nomes.txt"
@@ -290,6 +312,18 @@ nao_mostra "erro de leitura não mostra o nome do caminho" "acme"
 printf 'CPF 000.000.000-00 \xff\n' > "$AUX/corpo.md"
 roda --texto "$AUX/corpo.md"
 espera "byte inválido não esconde o CPF" 1 "texto:1 — CPF"
+for total in "" null abc; do
+  FAKE_TOTAL="$total" roda --pr 7
+  espera "--pr com total de commits '$total'" 3 "Erro:"
+  nao_mostra "total '$total' não aprova" "APROVADO"
+done
+# parada inesperada no meio do script (variável não definida) nunca sai com 0
+sed 's/^# --- alvo .*/: "$NAO_EXISTE"/' skills/engenharia/valida/scripts/scan.sh > skills/engenharia/valida/scripts/quebrado.sh
+out="$(bash skills/engenharia/valida/scripts/quebrado.sh skills 2>&1)"; status=$?
+espera "parada inesperada sai com 3" 3 "NAO_EXISTE"
+out="$(bash skills/engenharia/valida/scripts/quebrado.sh --pr 7 2>&1)"; status=$?
+espera "parada inesperada com pasta temporária sai com 3" 3 "NAO_EXISTE"
+rm skills/engenharia/valida/scripts/quebrado.sh
 mkdir -p "$AUX/semgh"
 for c in bash dirname basename cat mktemp rm tr; do ln -s "$(command -v "$c")" "$AUX/semgh/$c"; done
 out="$(PATH="$AUX/semgh" bash skills/engenharia/valida/scripts/scan.sh --pr 7 2>&1)"; status=$?
