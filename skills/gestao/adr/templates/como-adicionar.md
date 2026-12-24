@@ -20,7 +20,7 @@ Quem faz o merge (dev ou bot de release) executa, um ADR por vez, depois da apro
 1. Atualize a branch com o destino: `git fetch` e `git merge origin/<destino>` (sem rebase nem force push).
 2. `bash scripts/check-adr.sh docs/adr --proximo` → número livre, ex.: `0007`.
 3. `git mv docs/adr/proposto-<slug>.md docs/adr/0007-<slug>.md`; título `# ADR-0007: ...`.
-4. `Status: Aceito`, `Decidido por: <nome>` (risco alto: `Owner (<nome>)`), `PR:` com a URL. Se substitui outro ADR, ponha `Substitui: ADR-NNNN` e, no antigo, `Status: Substituído por ADR-0007` (só agora, quando o número existe).
+4. `Status: Aceito`, `Decidido por: <nome>` (risco alto: `Owner (<nome>)`), `PR:` com a URL. Se substitui outro ADR, ponha `Substitui: ADR-NNNN` e, no antigo, `Status: Substituído por ADR-0007` (só agora, quando o número existe). Se o antigo está em `LEGADO`, não edite o arquivo: cite o nome dele no Contexto do novo e escreva "substituído por ADR-0007" na linha dele no índice.
 5. Linha no `docs/adr/README.md`: `- [0007 Título](0007-<slug>.md) — uma frase com a decisão` (índice em tabela: `| [0007 Título](0007-<slug>.md) | ... |`). O link vem primeiro na linha, um ADR por linha; se faltar, o check mostra a linha a colar.
 6. `bash scripts/check-adr.sh docs/adr --estrito` precisa dar `OK` **nessa árvore atualizada**. Commit, push e merge.
 
@@ -51,5 +51,8 @@ Nome que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa s
 - O check lê a linha, não o Markdown renderizado: uma linha no formato conta mesmo dentro de um bloco HTML, como `<pre>`.
 - `não se aplica:` exige um motivo com ao menos três letras (`não se aplica: UI` reprova; `não se aplica: só UI` passa).
 - Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo. O mesmo arquivo repetido em `LEGADO`, coluna fora de 1 a 9999 ou coluna em nome já numerado são erro.
+- Seção (`## Contexto` e as demais) preenchida só com comentário HTML passa no check: confira na revisão do PR.
+- `Substitui` e `Substituído por` com número repetido no legado passam sem dizer qual dos arquivos é; cite o nome do arquivo no texto do ADR novo.
+- O hook opcional de pre-push valida a árvore em checkout, não a referência enviada: em `git push origin outra-branch:main`, faça antes o checkout de `outra-branch` e rode `check-adr.sh --estrito`.
 - Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
 

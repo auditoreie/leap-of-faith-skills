@@ -64,13 +64,13 @@ Roteie pela intenção ou pelo primeiro argumento. **Faça só o que foi pedido.
 
 Protocolo obrigatório, independente de CI: quem mergeia (dev ou bot de release) faz o aceite **um ADR por vez**, depois da aprovação no PR (o owner, se `Risco: alto`).
 
-1. Atualize a branch com o destino: `git fetch` e `git merge origin/<destino>` (sem rebase nem force push).
+1. Atualize a branch com o destino: `git fetch` e, com a autorização do usuário, `git merge origin/<destino>` (cria um commit de merge se as duas divergiram; peça antes de rodar; sem rebase nem force push).
 2. `n=$(scripts/check-adr.sh docs/adr --proximo)`: próximo número livre, contando o legado.
 3. `git mv docs/adr/proposto-<slug>.md docs/adr/<n>-<slug>.md`, título `# ADR-<n>:`.
-4. `Status: Aceito`; `Decidido por: <aprovador>` (risco alto: `Owner (<nome>)`); `PR` com a URL real. Se substitui outro: `Substitui: ADR-NNNN` aqui e `Status: Substituído por ADR-<n>` no antigo.
+4. `Status: Aceito`; `Decidido por: <aprovador>` (risco alto: `Owner (<nome>)`); `PR` com a URL real. Se substitui outro: `Substitui: ADR-NNNN` aqui e `Status: Substituído por ADR-<n>` no antigo. Se o antigo está em `LEGADO`, não edite o arquivo: cite o nome dele no Contexto do novo e escreva "substituído por ADR-<n>" na linha dele no índice.
 5. Linha no índice, com uma frase que diga a decisão.
-6. **`scripts/check-adr.sh docs/adr --estrito` na árvore atualizada** precisa dar OK antes do merge. Isso reduz a chance de número repetido, mas não a elimina: dois PRs podem validar o mesmo número antes de qualquer merge. A duplicação aparece no check estrito na main (CI opcional) ou no próximo aceite; corrija renumerando o ADR que entrou por último (arquivo, título, linha do índice e `Substituído por`/`Substitui` que o citem). Se o destino andou depois do passo 1, repita o aceite: renomeie a partir do nome atual (o número pode mudar), atualize título, linha do índice e o `Substituído por` do ADR antigo, e rode `--estrito` de novo.
-7. Não faça commit sem o usuário pedir.
+6. **`scripts/check-adr.sh docs/adr --estrito` na árvore atualizada** precisa dar OK antes do merge. Isso reduz a chance de número repetido, mas não a elimina: dois PRs podem validar o mesmo número antes de qualquer merge. A duplicação aparece no check estrito na main (CI opcional) ou no próximo aceite; corrija renumerando o ADR que entrou por último (arquivo, título, linha do índice e `Substituído por`/`Substitui` que o citem). Se o destino andou depois do passo 1, repita o aceite: renomeie a partir do nome atual (o número pode mudar), atualize título, linha do índice e o `Substituído por` do ADR antigo (no legado, a linha dele no índice), e rode `--estrito` de novo.
+7. Fora o merge autorizado no passo 1, não faça commit sem o usuário pedir.
 
 ## `adr review <n>` e `adr due`
 

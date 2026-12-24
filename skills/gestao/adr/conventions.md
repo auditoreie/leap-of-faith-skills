@@ -21,6 +21,8 @@ Voz do time, no presente ou passado, nunca futuro ("vamos…").
 | `Descontinuado` | A decisão deixou de valer sem substituta. |
 | `Rejeitado` | Foi proposto e o time decidiu não adotar; fica para não repetir a discussão. |
 
+**Registrar uma rejeição:** use o mesmo protocolo do aceite (abaixo, em "Numeração sem colisão"), com `Status: Rejeitado`: número definitivo no nome e no título, `Decidido por` com quem rejeitou (risco alto: o owner), `PR` com a URL e linha no índice que diga que foi rejeitado. O PR precisa ser mergeado só com o ADR, sem o código da proposta; fechado sem merge, a decisão não fica no histórico. `proposto-*.md` com `Status: Rejeitado` reprova no check.
+
 **Risco alto** exige o owner como aprovador, registrado em `Decidido por` (ex.: `Owner (Maria)`): dinheiro, autenticação, credencial, dados de vários clientes, schema ou migração, dependência nova de produção. O script falha se `Risco: alto`, `Aceito` e `Decidido por` sem "owner".
 
 ## Segurança e LGPD (obrigatória)
@@ -52,14 +54,14 @@ Protocolo **obrigatório**, vale com ou sem CI:
 Exemplo: um repositório com ADRs `001`..`012` (3 dígitos), **dois ADRs 003**, status em português variado ("Aceita", "Aceita (hotfix)", "Proposta") e campos em formato próprio. Regra: **não renumerar, não reescrever, não mover**. Só registrar.
 
 1. Instale o material no repo (veja `README.md` da skill): `scripts/check-adr.sh`, guia, modelo e checklist de PR; Actions e hook são opcionais.
-2. Liste o que já existe como legado:
-   `(cd docs/adr && ls *.md | grep -v '^README.md$' > LEGADO)` (subshell: não troca o diretório do passo seguinte)
+2. Liste o que já existe como legado, uma única vez, antes de criar ADR no padrão novo:
+   `(cd docs/adr && [ ! -e LEGADO ] && ls *.md | grep -vE '^(README\.md|_.*)$' > LEGADO)` (subshell: não troca o diretório do passo seguinte). O guia e o modelo (`_*.md`) ficam de fora. Se `LEGADO` já existe, o comando não faz nada: acrescente à mão só o arquivo antigo que faltar, para não perder os números da segunda coluna nem isentar ADR novo.
 3. Nome de legado que não começa por dígitos (ex.: `adr-007.md`) precisa do número numa segunda coluna do `LEGADO` (inteiro de 1 a 9999): `adr-007.md 7`. Nome numerado não leva coluna (o número do nome manda). `LEGADO` é validado inteiro antes de qualquer modo, inclusive `--proximo` e `--vencidos`: coluna ausente ou inválida, arquivo repetido ou inexistente é erro, para o próximo número livre contar esse ADR e não o repetir. O arquivo não é renomeado.
 4. Rode `scripts/check-adr.sh docs/adr`. Legado só precisa constar no índice: o que o script apontar ("legado fora do índice") você adiciona ao `README.md`, colando a linha que a mensagem de erro mostra (formato em "Limites conhecidos"). Nesse exemplo, um dos ADRs 003 estava fora do índice; o índice passou a listar os dois, distintos pelo nome do arquivo.
 5. Para citar um ADR legado, use o nome do arquivo (`003-ttl-logs.md`), não só o número, enquanto houver ambiguidade.
 6. Novos ADRs seguem o padrão: o próximo número livre conta o legado (no exemplo, `0013`).
 
-ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; não edite o antigo.
+ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui. O arquivo legado nunca é editado, nem para o status: o ADR novo leva `Substitui: ADR-<número do legado>` e cita o nome do arquivo antigo no Contexto, e a linha do legado no índice ganha "substituído por ADR-NNNN".
 
 ## Limites conhecidos
 
@@ -68,6 +70,9 @@ ADR que o time quiser promover ao padrão novo: abra um ADR que o substitui; nã
 - O check lê a linha, não o Markdown renderizado: uma linha no formato conta mesmo dentro de um bloco HTML, como `<pre>`.
 - `não se aplica:` exige um motivo com ao menos três letras.
 - Legados diferentes podem repetir número (histórico); cite-os pelo nome do arquivo.
+- Seção (`## Contexto` e as demais) preenchida só com comentário HTML passa no check: confira na revisão do PR.
+- `Substitui` e `Substituído por` com número repetido no legado passam sem dizer qual dos arquivos é; cite o nome do arquivo no texto do ADR novo.
+- O hook opcional de pre-push valida a árvore em checkout, não a referência enviada: em `git push origin outra-branch:main`, faça antes o checkout de `outra-branch` e rode `check-adr.sh --estrito`.
 - Dois PRs podem validar o mesmo número antes do merge; o check estrito na main (CI opcional) ou o próximo aceite acusa. Correção: renumerar o ADR que entrou por último.
 
 ## CI em qualquer repo
