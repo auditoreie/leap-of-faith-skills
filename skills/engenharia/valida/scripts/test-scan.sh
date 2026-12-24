@@ -342,6 +342,67 @@ out="$(printf '' | bash skills/engenharia/valida/scripts/scan.sh --texto - 2>&1)
 espera "--texto vazio não aprova" 3 "vazio"
 PATH="$PATH_REAL"
 
+# --- pre-commit --------------------------------------------------------------
+# Repositório próprio, com o hook de verdade ligado.
+
+printf 'acme\n' > "$VALIDA_NOMES"
+H="$AUX/hook"
+mkdir -p "$H/.githooks" "$H/skills/engenharia/valida/scripts" "$H/docs"
+cp "$SCAN" "$(dirname "$SCAN")/comandos-nativos.txt" "$H/skills/engenharia/valida/scripts/"
+cp "$(dirname "$SCAN")/../../../../.githooks/pre-commit" "$H/.githooks/"
+cd "$H" || exit 3
+git init -q
+git symbolic-ref HEAD refs/heads/main
+git config user.name teste; git config user.email teste@exemplo.com; git config commit.gpgsign false
+skill antiga "description: $(desc_de 500)"
+echo "texto limpo" > docs/base.md
+commit base
+git config core.hooksPath .githooks
+git checkout -q -b mudanca
+base="$(git rev-parse HEAD)"
+
+limpo() { git reset -q --hard "$base"; git clean -qfd; }
+tenta() { out="$(git commit -m teste "$@" 2>&1)"; status=$?; }
+nome_hook="nome de cliente da sua lista"
+
+echo "da acme" > docs/t.md; git add docs/t.md; echo "texto limpo" > docs/t.md; tenta
+espera "hook: nome no stage e disco limpo aborta" 1 "docs/t.md:1 — $nome_hook"; limpo
+
+echo "texto limpo" > docs/t.md; git add docs/t.md; echo "da acme" > docs/t.md; tenta
+espera "hook: nome só no disco passa" 0 "0 bloqueio(s)"; limpo
+
+echo "da acme" > docs/t.md; git add docs/t.md; rm docs/t.md; tenta
+espera "hook: arquivo em stage apagado do disco é conferido" 1 "docs/t.md:1 — $nome_hook"; limpo
+
+echo "da acme" > docs/é.md; git add docs; tenta
+espera "hook: acento no caminho é conferido" 1 "docs/é.md:1 — $nome_hook"; limpo
+
+echo "texto limpo" > "docs/com espaço.md"; git add docs; tenta
+espera "hook: espaço no caminho passa" 0 "0 bloqueio(s)"; limpo
+
+echo "da acme" >> docs/base.md; tenta -a
+espera "hook: commit -a com nome aborta" 1 "docs/base.md:2 — $nome_hook"; limpo
+
+ln -s ../acme/pasta docs/atalho; git add docs; tenta
+espera "hook: nome no destino de um link aborta" 1 "docs/atalho:1 — $nome_hook"; limpo
+
+echo "CPF 000.000.000-00" > docs/t.md; git add docs; echo ok > docs/t.md; tenta
+espera "hook: CPF só no stage aborta" 1 "docs/t.md:1 — CPF"; limpo
+
+skill antiga "description: $(desc_de 500)" "Corpo novo."; git add skills; tenta
+espera "hook: descrição longa igual à da base é só ressalva" 0 "igual à da base"; limpo
+
+git rm -q docs/base.md; tenta
+espera "hook: commit que só apaga passa" 0 ""; limpo
+
+git worktree add -q "$AUX/wt" -b outra >/dev/null 2>&1
+cd "$AUX/wt" || exit 3
+echo "da acme" > docs/t.md; git add docs/t.md; echo ok > docs/t.md; tenta
+espera "hook: worktree com nome no stage aborta" 1 "docs/t.md:1 — $nome_hook"
+git reset -q --hard; skill antiga "description: $(desc_de 500)" "Outro corpo."; git add skills; tenta
+espera "hook: na worktree a base continua valendo" 0 "igual à da base"
+cd "$TMP" || exit 3
+
 echo ""
 if [[ "$fails" -gt 0 ]]; then
   echo "$fails teste(s) falharam."

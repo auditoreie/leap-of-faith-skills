@@ -2,44 +2,55 @@
 # pre-commit — roda o gate de validação antes de deixar qualquer commit entrar.
 #
 # Instalado por ./install.sh (git config core.hooksPath .githooks).
-# Valida o que está EM STAGE — não o diff contra a main — porque é isso que vira commit.
+# Valida o que está EM STAGE: exporta o índice para uma pasta temporária e roda o
+# scanner de lá, porque é isso que vira commit. O disco não é lido.
 #
 # Bloqueio => commit abortado. Ressalva => passa, aparece no review.
 # Agente nunca usa --no-verify; emergência é decisão de uma pessoa, explicada no PR.
 
 set -uo pipefail
 
-REPO_DIR="$(git rev-parse --show-toplevel)"
-SCAN="$REPO_DIR/skills/engenharia/valida/scripts/scan.sh"
+# Só passa quem chegou a um fim previsto: no bash 3.2, erro do 'set -u' com trap sairia com 0.
+ok=0
+tmp=""
+finish() {
+  [[ -n "$tmp" ]] && rm -rf "$tmp"
+  [[ "$ok" -eq 1 ]] || exit 1
+}
+trap finish EXIT
 
-if [[ ! -x "$SCAN" ]]; then
-  echo "pre-commit: scanner não encontrado em $SCAN — pulando." >&2
+tmp="$(mktemp -d)" || exit 1
+stage="$tmp/stage"
+
+git diff --cached --name-only -z --diff-filter=ACMRT > "$tmp/nomes" || exit 1
+targets=()
+while IFS= read -r -d '' f; do
+  targets[${#targets[@]}]="$stage/$f"
+done < "$tmp/nomes"
+[[ ${#targets[@]} -eq 0 ]] && { ok=1; exit 0; }
+
+# symlinks=false: um link sai como arquivo com o destino escrito, que é o que vai no commit
+git -c core.symlinks=false checkout-index -a --prefix="$stage/" || exit 1
+
+SCAN="$stage/skills/engenharia/valida/scripts/scan.sh"
+if [[ ! -f "$SCAN" ]]; then
+  echo "pre-commit: scanner não encontrado no stage — pulando." >&2
+  ok=1
   exit 0
 fi
 
-staged="$(git diff --cached --name-only --diff-filter=ACMR)"
-if [[ -z "$staged" ]]; then
-  exit 0
-fi
-
-# Só arquivos que ainda existem na árvore (o scanner lê do disco).
-targets=""
-while IFS= read -r f; do
-  [[ -n "$f" && -f "$REPO_DIR/$f" ]] && targets="$targets$REPO_DIR/$f"$'\n'
-done <<< "$staged"
-
-[[ -z "$targets" ]] && exit 0
+# O scanner compara com a base pelo histórico, que continua no repositório.
+GIT_DIR="$(git rev-parse --absolute-git-dir)" || exit 1
+export GIT_DIR
+unset GIT_INDEX_FILE GIT_WORK_TREE
 
 echo "pre-commit: validando arquivos em stage…"
-# shellcheck disable=SC2086
-"$SCAN" $(printf '%s' "$targets" | tr '\n' ' ')
-status=$?
-
-if [[ $status -ne 0 ]]; then
+if ! bash "$SCAN" "${targets[@]}"; then
   echo "" >&2
   echo "COMMIT ABORTADO — o gate de validação encontrou bloqueios acima." >&2
   echo "Se for credencial: revogue a chave antes de qualquer outra coisa." >&2
   exit 1
 fi
 
+ok=1
 exit 0
