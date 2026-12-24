@@ -370,7 +370,7 @@ GET https://graph.facebook.com/v23.0/<WABA_ID>/message_template_library
 # Criar a partir da biblioteca
 POST https://graph.facebook.com/v23.0/<WABA_ID>/message_templates
 {
-  "name": "lembrete_consulta_emnh",
+  "name": "lembrete_consulta",
   "language": "pt_BR",
   "library_template_name": "appointment_reminder_2",
   "library_template_button_inputs": [
