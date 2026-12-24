@@ -39,7 +39,8 @@ warn()  { yell  "  ⚠️  $(mask "$1")"; warns=$((warns + 1)); }
 NAMES_RE=""
 NAMES_LOCALE="${LC_ALL:-${LC_CTYPE:-${LANG:-C}}}"
 
-name_grep() { LC_ALL="$NAMES_LOCALE" grep -iE "$@"; }
+# -a: o grep GNU suprime a linha com byte inválido, e a busca pareceria vazia.
+name_grep() { LC_ALL="$NAMES_LOCALE" grep -a -iE "$@"; }
 
 # Esconde os nomes da lista em qualquer mensagem (um caminho de arquivo pode trazê-los).
 mask() {
@@ -79,7 +80,7 @@ load_names() {
 check_names() {
   local f="$1" shown="$2" hits status num
   [[ -z "$NAMES_RE" ]] && return
-  hits="$(name_grep -a -n -- "$NAMES_RE" "$f")"
+  hits="$(name_grep -n -- "$NAMES_RE" "$f")"
   status=$?
   [[ "$status" -ge 2 ]] && { echo "Não consegui ler $(mask "$shown")" >&2; exit 3; }
   while IFS= read -r num; do
@@ -205,12 +206,12 @@ scan_file() {
   local f="$1" shown="${4:-$1}" label regex hits line num prefix
   while IFS='|' read -r label regex; do
     [[ -z "$label" ]] && continue
-    hits="$(grep -nE -- "$regex" "$f" 2>/dev/null | grep -v 'scan-ignore' || true)"
+    hits="$(grep -a -nE -- "$regex" "$f" 2>/dev/null | grep -a -v 'scan-ignore' || true)"
     [[ -z "$hits" ]] && continue
     while IFS= read -r hit; do
       [[ -z "$hit" ]] && continue
       num="${hit%%:*}"
-      prefix="$(printf '%s' "$hit" | grep -oE -- "$regex" | head -1 | cut -c1-4)"
+      prefix="$(printf '%s' "$hit" | grep -a -oE -- "$regex" | head -1 | cut -c1-4)"
       if [[ "$2" == "block" ]]; then
         block "$shown:$num — $label (começa com '${prefix}…')"
       else
@@ -285,7 +286,7 @@ if [[ "$mode" == "texto" ]]; then
   src="$2"
   [[ "$src" == "-" ]] && src="/dev/stdin"
   { [[ ! -d "$src" ]] && cat -- "$src" 2>/dev/null | LC_ALL=C tr -d '\000' > "$tmp/texto"; } \
-    || { echo "Não consegui ler o texto: $2" >&2; exit 3; }
+    || { echo "Não consegui ler o arquivo passado ao --texto." >&2; exit 3; }
   [[ -s "$tmp/texto" ]] || { echo "Texto vazio: nada foi conferido." >&2; exit 3; }
   echo "🔎 scan.sh — texto"
   load_names "$names_file"
@@ -302,6 +303,10 @@ if [[ "$mode" == "pr" ]]; then
   read_pr "$tmp/titulo"    pr view "$2" --json title --jq .title
   read_pr "$tmp/descricao" pr view "$2" --json body --jq .body
   read_pr "$tmp/branch"    pr view "$2" --json headRefName --jq .headRefName
+  read_pr "$tmp/total"     api "repos/{owner}/{repo}/pulls/$2" --jq .commits
+  # a API lista no máximo 250 commits; acima disso a conferência ficaria pela metade
+  [[ "$(cat "$tmp/total")" -le 250 ]] \
+    || { echo "Erro: PR com mais de 250 commits; a API não lista todos. Nada foi conferido." >&2; exit 3; }
   # pela API paginada: o 'pr view' corta a lista de commits
   read_pr "$tmp/commits"   api --paginate "repos/{owner}/{repo}/pulls/$2/commits" --jq '.[].commit.message'
   echo "🔎 scan.sh — PR $2"

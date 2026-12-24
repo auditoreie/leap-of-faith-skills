@@ -256,6 +256,7 @@ case "$*" in
   *"--json title"*)       printf '%s\n' "${FAKE_TITLE-titulo limpo}" ;;
   *"--json body"*)        printf '%s\n' "${FAKE_BODY-corpo limpo}" ;;
   *"--json headRefName"*) printf '%s\n' "${FAKE_BRANCH-branch-limpa}" ;;
+  api*"--jq .commits")     printf '%s\n' "${FAKE_TOTAL-1}" ;;
   api*/commits*)          printf '%s\n' "${FAKE_COMMITS-feat: commit limpo}" ;;
   *) exit 1 ;;
 esac
@@ -279,6 +280,16 @@ for parte in "json title" "json body" "json headRefName" "/commits"; do
   espera "--pr com gh falhando ($parte)" 3 "não consegui ler"
   nao_mostra "falha de leitura não aprova ($parte)" "APROVADO"
 done
+FAKE_TOTAL=251 roda --pr 7
+espera "--pr com mais commits do que a API lista não aprova" 3 "mais de 250 commits"
+FAKE_TOTAL=250 roda --pr 7
+espera "--pr com 250 commits é conferido" 0 "0 bloqueio(s)"
+roda --texto "$AUX/acme-ausente.md"
+espera "erro de leitura do --texto sai com 3" 3 "Não consegui ler"
+nao_mostra "erro de leitura não mostra o nome do caminho" "acme"
+printf 'CPF 000.000.000-00 \xff\n' > "$AUX/corpo.md"
+roda --texto "$AUX/corpo.md"
+espera "byte inválido não esconde o CPF" 1 "texto:1 — CPF"
 mkdir -p "$AUX/semgh"
 for c in bash dirname basename cat mktemp rm tr; do ln -s "$(command -v "$c")" "$AUX/semgh/$c"; done
 out="$(PATH="$AUX/semgh" bash skills/engenharia/valida/scripts/scan.sh --pr 7 2>&1)"; status=$?
