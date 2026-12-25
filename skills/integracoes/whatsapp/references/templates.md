@@ -161,7 +161,7 @@ Content-Type: application/json
     {
       "type": "BUTTONS",
       "buttons": [
-        { "type": "URL", "text": "Comprar agora", "url": "https://fgb.com.br/produto?ref={{1}}", "example": ["whatsapp"] },
+        { "type": "URL", "text": "Comprar agora", "url": "https://loja.example.com/produto?ref={{1}}", "example": ["whatsapp"] },
         { "type": "COPY_CODE", "example": "MAIO10" }
       ]
     }
@@ -250,7 +250,7 @@ POST https://graph.facebook.com/v23.0/<WABA_ID>/message_templates
             { "type": "BODY", "text": "Tênis de corrida — {{1}}", "example": { "body_text": [["R$ 299"]] } },
             { "type": "BUTTONS", "buttons": [
               { "type": "QUICK_REPLY", "text": "Quero esse" },
-              { "type": "URL", "text": "Ver detalhes", "url": "https://fgb.com.br/p/1" }
+              { "type": "URL", "text": "Ver detalhes", "url": "https://loja.example.com/p/1" }
             ]}
           ]
         }
@@ -294,7 +294,7 @@ Usado em conjunto com botão `COPY_CODE`. A expiração real vai no envio (`offe
 }
 ```
 
-`flow_action` pode ser `navigate` (Flow estático) ou `data_exchange` (Flow dinâmico que chama o endpoint do FGB). Ver `references/flows.md`.
+`flow_action` pode ser `navigate` (Flow estático) ou `data_exchange` (Flow dinâmico que chama o endpoint da plataforma). Ver `references/flows.md`.
 
 ## Catalog / MPM / SPM (commerce)
 
@@ -370,13 +370,13 @@ GET https://graph.facebook.com/v23.0/<WABA_ID>/message_template_library
 # Criar a partir da biblioteca
 POST https://graph.facebook.com/v23.0/<WABA_ID>/message_templates
 {
-  "name": "lembrete_consulta_emnh",
+  "name": "lembrete_consulta",
   "language": "pt_BR",
   "library_template_name": "appointment_reminder_2",
   "library_template_button_inputs": [
     {
       "type": "URL",
-      "url": { "base_url": "https://fgb.com.br/consulta/{{1}}" }
+      "url": { "base_url": "https://loja.example.com/consulta/{{1}}" }
     }
   ]
 }

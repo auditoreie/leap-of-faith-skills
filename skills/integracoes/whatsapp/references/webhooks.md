@@ -14,7 +14,7 @@ Princípio **inviolável:** responder 200 em até 5 segundos sempre. Se demorar 
 ## Configuração no App Dashboard
 
 1. App Meta → Produtos → WhatsApp → Configuration.
-2. **Callback URL:** `https://app.fgbconsultoria.com.br/webhooks/whatsapp` (HTTPS obrigatório, certificado válido — self-signed não passa).
+2. **Callback URL:** `https://app.example.com/webhooks/whatsapp` (HTTPS obrigatório, certificado válido — self-signed não passa).
 3. **Verify token:** string aleatória 32+ chars, persistida em env `META_WEBHOOK_VERIFY_TOKEN`.
 4. **Webhook fields a inscrever** (lista completa abaixo).
 
@@ -333,7 +333,7 @@ for (const entry of payload.entry) {
 
 ## Reentrega manual (debug)
 
-Para investigação, manter no painel admin do FGB um botão "Reprocessar evento" que pega o `raw_payload` do banco e re-injeta no worker. Útil quando um bug em `handleX` derrubou eventos antigos.
+Para investigação, manter no painel admin da plataforma um botão "Reprocessar evento" que pega o `raw_payload` do banco e re-injeta no worker. Útil quando um bug em `handleX` derrubou eventos antigos.
 
 ## Erros e retry da Meta
 

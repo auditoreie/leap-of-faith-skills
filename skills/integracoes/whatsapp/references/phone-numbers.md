@@ -50,7 +50,7 @@ Content-Type: application/json
 {
   "cc": "55",
   "phone_number": "11987654321",
-  "verified_name": "FGB Consultoria",
+  "verified_name": "Empresa Exemplo",
   "search_visibility": false
 }
 ```
@@ -235,7 +235,7 @@ Recurso novo (2024+) que permite o cliente usar **o mesmo número** no app móve
 
 - Não dá para `deregister` via API se a Coexistence está ativa — o cliente precisa desconectar pelo app (Settings → Account → Business Platform → Disconnect Account).
 - Subscribe webhooks adicionais: `history`, `smb_message_echoes`, `smb_app_state_sync`.
-- Mensagens enviadas pelo cliente diretamente do app móvel chegam como webhook `smb_message_echoes` (replicar no inbox do FGB).
+- Mensagens enviadas pelo cliente diretamente do app móvel chegam como webhook `smb_message_echoes` (replicar no inbox da plataforma).
 - Sincronizar contatos do app móvel com:
   ```http
   POST https://graph.facebook.com/v23.0/<PHONE_NUMBER_ID>/smb_app_data
@@ -267,7 +267,7 @@ Cada tela faz uma chamada da sequência. Se uma falhar, oferecer "tentar novamen
 - [ ] Wizard com 4 passos da sequência separados em transações distintas (cada passo é commit).
 - [ ] PIN gerado pelo backend, hash armazenado, mostrado uma vez.
 - [ ] Botão "Resetar PIN" com confirmação dupla.
-- [ ] Botão "Desregistrar" e "Deletar" com confirmação tripla (texto digitado + 2FA do operador FGB).
+- [ ] Botão "Desregistrar" e "Deletar" com confirmação tripla (texto digitado + 2FA do operador da plataforma).
 - [ ] Tela de detalhes com quality_rating, tier, throughput, OBA badge, identity change toggle.
 - [ ] Job de sync diário do `phone_numbers` da WABA para detectar drift.
 - [ ] Listener dos 4 webhooks acima atualizando status local.
