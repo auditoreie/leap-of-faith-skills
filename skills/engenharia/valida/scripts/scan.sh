@@ -318,6 +318,15 @@ fi
 
 # --- alvo -------------------------------------------------------------------
 
+# Pelo atalho instalado (~/.claude/skills/valida é um link), subir pelo caminho do script
+# sai do repositório: vale o repositório da pasta atual, se for um das skills.
+if [[ ! -d "$REPO_DIR/$SELF_DIR" ]]; then
+  REPO_DIR="$(git rev-parse --show-toplevel 2>/dev/null)"
+  [[ -n "$REPO_DIR" && -d "$REPO_DIR/$SELF_DIR" ]] \
+    || { echo "Erro: chamado pelo atalho fora do repositório das skills; rode de dentro do repositório. Nada foi conferido." >&2; exit 3; }
+fi
+
+from="$PWD"   # caminho relativo vale a partir de onde a pessoa está
 cd "$REPO_DIR" || exit 3
 
 if [[ "$mode" == "pr" ]]; then
@@ -354,21 +363,23 @@ lista="$tmp/lista"   # caminhos separados por nulo, das três origens
 : > "$lista"
 
 if [[ $# -gt 0 ]]; then
-  for p in "$@"; do
+  for arg in "$@"; do
+    p="$arg"
+    [[ -z "$p" || "$p" == /* ]] || p="$from/$p"
     if [[ -d "$p" ]]; then
       # tudo que não é pasta, inclusive link; -H segue só o que veio na linha de comando
       find -H "$p" ! -type d ! -path '*/.git/*' -print0 >> "$lista" 2>/dev/null \
-        || stop "não consegui listar a pasta $p."
+        || stop "não consegui listar a pasta $arg."
     elif [[ -f "$p" ]]; then
       printf '%s\0' "$p" >> "$lista"
     else
-      echo "Caminho inexistente: $p" >&2
+      echo "Caminho inexistente: $arg" >&2
       exit 3
     fi
   done
 else
   base=""
-  for b in main master; do
+  for b in main master origin/main origin/master; do
     git rev-parse --verify -q "$b^{commit}" >/dev/null 2>&1 && { base="$b"; break; }
   done
   { [[ -n "$base" ]] && base="$(git merge-base "$base" HEAD 2>/dev/null)"; } \
@@ -383,9 +394,10 @@ fi
 root="$(pwd -P)"
 files=""
 while IFS= read -r -d '' f; do
-  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${f//$'\n'/ }'; renomeie o arquivo."
-  [[ -f "$f" ]] || stop "não consegui abrir $f (link quebrado, pasta ou nome que não resolve)."
-  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $f."
+  shown="${f#"$from"/}"
+  [[ "$f" != *$'\n'* ]] || stop "há quebra de linha no nome de '${shown//$'\n'/ }'; renomeie o arquivo."
+  [[ -f "$f" ]] || stop "não consegui abrir $shown (link quebrado, pasta ou nome que não resolve)."
+  abs="$(cd -- "$(dirname -- "$f")" && pwd -P)/$(basename -- "$f")" || stop "não consegui abrir $shown."
   rel="${abs#"$root"/}"
   [[ "$rel" != -* ]] || rel="./$rel"   # senão grep e afins leem o nome como opção
   files="$files$rel"$'\n'
