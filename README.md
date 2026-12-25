@@ -17,6 +17,7 @@ leap-of-faith-skills/
 │   ├── engenharia/               ← como o agente trabalha
 │   │   ├── celular/         teste de app em Android físico Xiaomi sem chip
 │   │   ├── audita/          código morto, duplicação e ciclos num escopo TypeScript
+│   │   ├── checklist/       checklist de segurança incremental (OWASP, WAF) com matriz por sistema
 │   │   ├── investiga/       bug até a causa raiz antes de qualquer fix
 │   │   ├── coolify/         deploy no Coolify (OCI) com rollback por SHA
 │   │   ├── desmond/         orquestração token-efficient (acionamento explícito)
@@ -70,6 +71,7 @@ precisam ser únicos.
 | **`/investiga`** | Bug até a causa raiz antes de qualquer fix: reproduz, instrumenta fronteiras, uma hipótese por vez, teste que falha primeiro; dois fixes falhos pela mesma premissa viram questão de desenho. |
 | **`/rebase`** | Rebase com backup ref, confirmação explícita, conflitos lidos dos dois lados e publicação só com `--force-with-lease` autorizado. |
 | **`/incidente`** | Relatório factual de ataque ou incidente de segurança em 7 pontos (quem, quando, quando conseguiu, o que conseguiu, alertas, bloqueio e próximos passos), somente leitura, com horários em Brasília (UTC-3), evidência de log e inventário ao vivo. |
+| **`/checklist`** | Checklist de segurança incremental (`/checklist <sistemas>`): 52 itens em 8 camadas (borda/WAF, autenticação e sessão, autorização e escopo, dados e respostas, segredos, entrada, logs e alertas, deploy), cada um com fonte (OWASP ASVS 5.0, API Security Top 10 2023, Top 10:2025, cheat sheets, CRS, Cloud Armor, Cloudflare) ou regra aprendida em incidente. Somente leitura; devolve a matriz item × sistema (OK, PARCIAL, FALTA, N/A, NV) com evidência e as lacunas em crítica, alta e média. Regra nova entra com data e tipo de incidente. |
 | **`/delega`** | Escolhe o modelo do subagente de desenvolvimento por complexidade (C1–C3) e risco (R1–R2), mostra a ficha de despacho e mede o custo por classe (`scripts/custo.py`). `desmond` usa esta tabela. |
 | **`/coolify`** | Serviço no Coolify da Auditore (OCI, ARM): imagem no GitHub Actions → GHCR → webhook, health check que testa o banco e rollback por SHA. |
 | **`frontend-design`** | Direção visual intencional ao construir ou refazer UI. Skill da Anthropic sem alteração (Apache 2.0, ver `NOTICE.md`). |
